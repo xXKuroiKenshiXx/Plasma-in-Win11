@@ -37,14 +37,34 @@ Fork of [ChPu437/plasma-windows](https://github.com/ChPu437/plasma-windows)
    for your user only (any folder, no administrator rights). The runtime is
    downloaded from this repository's releases and its SHA-256 is verified.
 3. The control panel opens (English or Spanish, following your Windows
-   language):
-   - **Start Plasma**: Plasma next to Explorer.
-   - **Test without Explorer**: Explorer OFF, Plasma ON. Explorer comes back
-     after the minutes you choose, or with **End test**.
-   - **Use Plasma as shell**: Plasma at your next sign-in (this user only).
-     **Back to Explorer** undoes it.
-   - **Tools**: import your Windows taskbar pins once, check the
-     installation, open the logs.
+   language). It has four sections:
+   - **Home**: **Start Plasma** (next to Explorer), **Test without
+     Explorer** (Explorer comes back after the minutes you choose, or with
+     **End test**), Explorer controls and quick actions (Dolphin, search,
+     screenshot, settings).
+   - **Services**: every part of the session (desktop and panel, tray,
+     Alt+Tab, shortcuts, KRunner, Dolphin, System Settings) with its state
+     and Start / Restart / Stop or Open / Close, plus screenshot buttons.
+   - **System**: **Use Plasma as shell** at your next sign-in (this user
+     only; **Back to Explorer** undoes it), Windows Security, taskbar pins
+     import, installation check.
+   - **Activity**: what each action did, **Copy log** and the logs folder.
+
+### Windows Security and SmartScreen
+
+Plasma for Windows does not need Microsoft Defender turned off, and you
+should keep it on.
+
+- **SmartScreen** may warn about `PlasmaForWindows.exe` because it is not
+  signed: *More info* > *Run anyway*.
+- **Controlled folder access** (Windows Security > Ransomware protection),
+  when it is on, blocks unknown programs from writing to Documents,
+  Pictures or Desktop: Dolphin copies and screenshots fail. The control
+  panel shows this under **System > Windows Security**; **Allow Plasma
+  programs** adds Dolphin, the tray host, plasmashell and the other Plasma
+  programs to its allowed apps after one administrator prompt. The
+  protection stays on. Until then, screenshots are saved in your user
+  folder's `Screenshots` and the notification says so.
 
 **Recovery, at any time:** `Ctrl+Shift+Esc` > *Run new task* >
 `explorer.exe`, or `plasma-windows.exe --stop-test` / `--shell explorer`.
@@ -77,13 +97,19 @@ blur or rounded corners, and KWin scripts. Windows draws the window frames.
 ### What cannot work on Windows
 
 Plasma widgets and themes are QML; most run as they are. Some depend on
-Linux system services that Windows does not have, and fail to load with
-`module "..." is not installed`:
+Linux system services that Windows does not have.
+
+For the two most common ones, NetworkManager and BlueZ, Plasma for Windows
+ships inert stand-in modules (`src/qml-compat`): "control center" widgets
+such as KdeControlStation load instead of failing, but their network and
+Bluetooth tiles show nothing to manage. Use Windows Settings for Wi-Fi and
+Bluetooth. Other widgets fail to load with `module "..." is not
+installed` and need adapting:
 
 | Needs | Examples | Why |
 |---|---|---|
-| NetworkManager (`org.kde.plasma.networkmanagement`) | network applets, "control center" widgets | Linux network service |
-| BlueZ (`org.kde.bluezqt`) | Bluetooth applets | Linux Bluetooth stack |
+| NetworkManager (`org.kde.plasma.networkmanagement`) | network applets, "control center" widgets | Linux network service; loads with an inert stand-in |
+| BlueZ (`org.kde.bluezqt`) | Bluetooth applets | Linux Bluetooth stack; loads with an inert stand-in |
 | global menu (`org.kde.plasma.appmenu`) | layouts with a top bar menu | needs apps that export their menus over D-Bus, which Windows apps do not |
 | KWin | window decorations, effects, scripts, tiling | Windows draws and manages the windows |
 | PulseAudio/PipeWire, UPower, KScreen | volume, battery and display applets of Linux | Linux services; Windows' own tray icons cover volume, battery and network |
@@ -162,9 +188,10 @@ powershell -File scripts\package.ps1 -CraftRoot <CraftRoot>        # runtime zip
 |---|---|
 | `src/app/` | `plasma-windows-app.exe`: the Qt Quick app (intro, compatibility check, installer, control panel) |
 | `src/setup/` | the self-extracting stub of `PlasmaForWindows.exe` |
-| `src/engine/` | `plasma-windows.exe`, the engine: sign-in shell entry, recovery guard, folder verb, command line, fallback panel. One module per job: `session`, `explorer`, `shell`, `startmenu`, `trayhost`, `environment`, `location`, `integration`, `installer`, `check`, `i18n` |
+| `src/engine/` | `plasma-windows.exe`, the engine: sign-in shell entry, recovery guard, folder verb, command line, fallback panel. One module per job: `session`, `explorer`, `shell`, `startmenu`, `trayhost`, `environment`, `location`, `integration`, `installer`, `check`, `components` (start/restart/stop each part of the session, Windows Security allow list), `i18n` |
 | `src/trayhost/` | `trayhost.exe`: Windows tray icons as StatusNotifierItems, balloons as notifications (`windowstrayhost`, `snibridge`), Explorer stand-in settings (`shellintegration`), hang watch (`hangwatch`), screenshots (`screenshot`) |
 | `src/taskswitcher/` | `pw-taskswitcher.exe`: Plasma-style Alt+Tab with DWM thumbnails |
+| `src/qml-compat/` | inert stand-ins for Linux-only QML modules (NetworkManager, BlueZ) so third-party widgets load |
 | `src/windows/` | Windows version and build detection |
 | `patches/` | patches to KDE and Qt sources, per component ([patches/PATCHES.md](patches/PATCHES.md)) |
 | `craft/` | Craft overlay recipes (pinned versions plus patches) and settings |
