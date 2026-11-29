@@ -9,6 +9,7 @@
 //   --start / --stop     start-plasma-session.cmd / stop the session
 //   --test [minutes]     plasma-test-start.cmd (Explorer OFF, Plasma ON)
 //   --stop-test          plasma-test-stop.cmd
+//   --restart <part>     restart one part of the session (plasmashell, trayhost, ...)
 //   --explorer start|exit|restart
 //   --shell plasma|explorer|backup|restore|status   switch-shell.cmd
 //   --guard <minutes>    internal: test-mode safety timer
@@ -16,6 +17,7 @@
 //   --status             print the status
 #include "core.h"
 #include "check.h"
+#include "components.h"
 #include "startmenu.h"
 #include "i18n.h"
 #include "installer.h"
@@ -397,6 +399,8 @@ int RunCli(int argc, wchar_t **argv)
         return RunSession();
     if (cmd == L"--run")
         return pw::RunStartMenuApp(arg) ? 0 : 1;
+    if (cmd == L"--restart") // --restart <component>: plasmashell, trayhost, krunner, ... (components.cpp)
+        return pw::RestartComponent(root, arg, log) ? 0 : 1;
     if (cmd == L"--refresh-apps")
         return pw::RefreshStartMenuEntries(root, log) > 0 ? 0 : 1;
     if (cmd == L"--open")
@@ -474,7 +478,7 @@ int RunCli(int argc, wchar_t **argv)
         return 0;
     }
     log(L"usage: plasma-windows.exe [--start | --stop | --test [min] | --stop-test | --explorer start|exit|restart |"
-        L" --shell plasma|explorer|backup|restore|status | --status]");
+        L" --shell plasma|explorer|backup|restore|status | --restart <part> | --status]");
     return 2;
 }
 

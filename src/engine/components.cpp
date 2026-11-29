@@ -47,6 +47,10 @@ bool StartComponent(const std::wstring &root, const std::wstring &id, const Log 
         StartTrayHost(root, log);
         return true;
     }
+    // the desktop needs the whole session (D-Bus, kded, ...): without it
+    // plasmashell exits at once
+    if (id == L"plasmashell" && !IsRunning(root, L"dbus-daemon.exe"))
+        return StartSession(root, log);
     SetupEnvironment(root);
     return Spawn(root + L"\\bin\\" + c->exe, c->args, SessionDir() + L"\\" + c->id + L".log", log);
 }
