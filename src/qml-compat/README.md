@@ -14,7 +14,8 @@ those widgets load and work unchanged:
 | `org.kde.plasma.private.brightnesscontrolplugin` | PowerDevil | DDC/CI for external monitors, WMI for a laptop panel; Night light opens its Settings page (no public API) |
 | `org.kde.plasma.private.batterymonitor` | UPower, power-profiles-daemon | `GetSystemPowerStatus`, Windows power mode, power requests to keep the PC awake |
 | `org.kde.kdeconnect` | KDE Connect | opens Phone Link |
-| `org.kde.ksysguard.sensors` | ksystemstats | `SensorDataModel` with the Plasma version |
+| `org.kde.ksysguard.sensors` | ksystemstats | `Sensor` and `SensorDataModel` with ksystemstats ids: CPU total, per core and frequency, memory and page file, network rates, system drive, uptime, system and Plasma versions |
+| `org.kde.plasma.private.nightcolorcontrol` | KWin Night Color | opens the Night light Settings page |
 
 The Windows code is one plugin, `native/` (module
 `org.kde.plasmawindows.native`, singleton `NativeBackend`); every module here
@@ -23,6 +24,12 @@ QML. All Windows calls run on a worker thread and are polled every few
 seconds. `scripts/build.ps1` builds it into `build/qml`, `scripts/package.ps1`
 ships it in the runtime's `qml` folder.
 
-Not available on Windows: Bluetooth media player controls (AVRCP), mobile
+Two more Linux services are bridged outside this folder: media players
+(MPRIS over D-Bus) by the tray host (`src/trayhost/mprisbridge.cpp`, from
+Windows' media sessions), and the Plasma5Support data engines are built
+(`patches/plasma5support`).
+
+Not available on Windows: temperature sensors (no API without
+administrator rights), Bluetooth media player controls (AVRCP), mobile
 broadband, hotspot and VPN management (they open Windows Settings), keyboard
 backlight, Night light control.

@@ -84,13 +84,13 @@ Invoke-Tool cl.exe ($common + @("/MD") + $qt.Defs + $qt.Inc + @("$src\app\main.c
 Write-Host "== trayhost"
 $o = Join-Path $obj "trayhost"; New-Item -ItemType Directory -Force $o | Out-Null
 $qt = Get-QtFlags @("Core", "DBus", "Gui")
-foreach ($h in "windowstrayhost", "snibridge", "hangwatch") {
+foreach ($h in "windowstrayhost", "snibridge", "hangwatch", "mprisbridge") {
     Invoke-Tool "$craft\bin\moc.exe" ($qt.Inc + @("$src\trayhost\$h.h", "-o", "$o\moc_$h.cpp"))
 }
 Clear-Target "$out\trayhost.exe"
 Invoke-Tool cl.exe ($common + @("/MD", "-I$src\trayhost") + $qt.Defs + $qt.Inc + (Get-ChildItem "$src\trayhost\*.cpp").FullName +
-    @("$o\moc_windowstrayhost.cpp", "$o\moc_snibridge.cpp", "$o\moc_hangwatch.cpp", "/Fo$o/", "/Fe$out\trayhost.exe", "/link", "/SUBSYSTEM:WINDOWS", "/ENTRY:mainCRTStartup", "/LIBPATH:$craft\lib") +
-    $qt.Libs + $winLibs + @("dwmapi.lib", "msimg32.lib"))
+    @("$o\moc_windowstrayhost.cpp", "$o\moc_snibridge.cpp", "$o\moc_hangwatch.cpp", "$o\moc_mprisbridge.cpp", "/Fo$o/", "/Fe$out\trayhost.exe", "/link", "/SUBSYSTEM:WINDOWS", "/ENTRY:mainCRTStartup", "/LIBPATH:$craft\lib") +
+    $qt.Libs + $winLibs + @("dwmapi.lib", "msimg32.lib", "windowsapp.lib"))
 
 # ---- Alt+Tab switcher --------------------------------------------------------------------------
 Write-Host "== taskswitcher"
@@ -109,7 +109,7 @@ Write-Host "== qml-compat"
 $o = Join-Path $obj "native"; New-Item -ItemType Directory -Force $o | Out-Null
 $qt = Get-QtFlags @("Core", "Gui", "Qml")
 $nat = "$src\qml-compat\native"
-foreach ($h in "backend", "listmodel", "objects") {
+foreach ($h in "backend", "listmodel", "objects", "sensors") {
     Invoke-Tool "$craft\bin\moc.exe" ($qt.Inc + @("$nat\$h.h", "-o", "$o\moc_$h.cpp"))
 }
 Invoke-Tool "$craft\bin\moc.exe" ($qt.Inc + @("$nat\plugin.cpp", "-o", "$o\plugin.moc"))
@@ -120,13 +120,13 @@ $natOut = Join-Path $qmlOut "org\kde\plasmawindows\native"
 New-Item -ItemType Directory -Force $natOut | Out-Null
 Clear-Target "$natOut\pwnative.dll"
 Invoke-Tool cl.exe ($common + @("/MD", "/DQT_PLUGIN", "/DPW_PLASMA_VERSION=$plasmaVersion", "-I$nat", "-I$o") + $qt.Defs + $qt.Inc +
-    (Get-ChildItem "$nat\*.cpp").FullName + @("$o\moc_backend.cpp", "$o\moc_listmodel.cpp", "$o\moc_objects.cpp", "/Fo$o/", "/LD", "/Fe$natOut\pwnative.dll",
-    "/link", "/LIBPATH:$craft\lib") + $qt.Libs + $winLibs + @("wlanapi.lib", "iphlpapi.lib", "windowsapp.lib", "dxva2.lib", "wbemuuid.lib", "oleaut32.lib", "powrprof.lib", "propsys.lib"))
+    (Get-ChildItem "$nat\*.cpp").FullName + @("$o\moc_backend.cpp", "$o\moc_listmodel.cpp", "$o\moc_objects.cpp", "$o\moc_sensors.cpp", "/Fo$o/", "/LD", "/Fe$natOut\pwnative.dll",
+    "/link", "/LIBPATH:$craft\lib") + $qt.Libs + $winLibs + @("wlanapi.lib", "iphlpapi.lib", "windowsapp.lib", "dxva2.lib", "wbemuuid.lib", "oleaut32.lib", "powrprof.lib", "propsys.lib", "ntdll.lib"))
 Remove-Item "$natOut\pwnative.lib", "$natOut\pwnative.exp" -ErrorAction SilentlyContinue
 Set-Content "$natOut\qmldir" "module org.kde.plasmawindows.native`nplugin pwnative`n" -Encoding ascii
 # the stand-ins next to it, and both into the dev runtime
-& robocopy "$src\qml-compat" $qmlOut /E /XD native /XF README.md /NFL /NDL /NJH /NJS /NP | Out-Null
-& robocopy $qmlOut "$craft\qml" /E /NFL /NDL /NJH /NJS /NP /XF *.old | Out-Null
+& robocopy "$src\qml-compat" $qmlOut /E /XD native /XF README.md /R:0 /W:0 /NFL /NDL /NJH /NJS /NP | Out-Null
+& robocopy $qmlOut "$craft\qml" /E /R:0 /W:0 /NFL /NDL /NJH /NJS /NP /XF *.old | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "copying qml-compat failed ($LASTEXITCODE)" }
 $global:LASTEXITCODE = 0
 

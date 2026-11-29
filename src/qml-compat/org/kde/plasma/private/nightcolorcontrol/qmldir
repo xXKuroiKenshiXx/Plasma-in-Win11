@@ -1,0 +1,4 @@
+module org.kde.plasma.private.nightcolorcontrol
+import org.kde.plasmawindows.native auto
+Monitor 1.0 Monitor.qml
+Inhibitor 1.0 Inhibitor.qml

@@ -5,6 +5,7 @@
 #include "backend.h"
 #include "listmodel.h"
 #include "objects.h"
+#include "sensors.h"
 
 #include <QQmlEngine>
 #include <QQmlExtensionPlugin>
@@ -25,6 +26,7 @@ public:
         });
         qmlRegisterType<pw::FilterModel>(uri, 1, 0, "NativeFilterModel");
         qmlRegisterType<pw::SensorDataModel>(uri, 1, 0, "SensorDataModel");
+        qmlRegisterType<pw::Sensor>(uri, 1, 0, "Sensor");
         // bluedevil's shared device list: the native list itself (a proxy here
         // would be a proxy of a proxy assigned inside a binding: binding loop)
         qmlRegisterSingletonType<pw::VariantListModel>(uri, 1, 0, "SharedDevicesStateProxyModel", [](QQmlEngine *, QJSEngine *) -> QObject * {

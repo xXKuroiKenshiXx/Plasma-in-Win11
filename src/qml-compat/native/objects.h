@@ -211,8 +211,8 @@ private:
     bool m_inactive = false, m_virtual = false;
 };
 
-// org.kde.ksysguard.sensors SensorDataModel: one row, a column per sensor.
-// Only the sensors widgets ask for on Windows are known.
+// org.kde.ksysguard.sensors SensorDataModel: one row, a column per sensor,
+// values from SystemStats (sensors.h).
 class SensorDataModel : public QAbstractTableModel
 {
     Q_OBJECT
@@ -235,7 +235,8 @@ public:
     };
     Q_ENUM(AdditionalRoles)
 
-    using QAbstractTableModel::QAbstractTableModel;
+    explicit SensorDataModel(QObject *parent = nullptr);
+    ~SensorDataModel() override;
     int rowCount(const QModelIndex &parent = {}) const override { return parent.isValid() ? 0 : 1; }
     int columnCount(const QModelIndex &parent = {}) const override { return parent.isValid() ? 0 : int(m_sensors.size()); }
     QVariant data(const QModelIndex &index, int role) const override;

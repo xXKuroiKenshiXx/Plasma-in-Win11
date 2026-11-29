@@ -1,12 +1,10 @@
 // objects.cpp - see objects.h
 #include "objects.h"
 #include "backend.h"
+#include "sensors.h"
 
 #include <QTimer>
 
-// PW_PLASMA_VERSION comes from the build as a bare token (6.7.4)
-#define PW_STR2(x) #x
-#define PW_STR(x) PW_STR2(x)
 
 namespace pw {
 
@@ -228,23 +226,38 @@ void SensorDataModel::setSensors(const QStringList &sensors)
     });
 }
 
+SensorDataModel::SensorDataModel(QObject *parent)
+    : QAbstractTableModel(parent)
+{
+    SystemStats::instance()->addUser();
+    connect(SystemStats::instance(), &SystemStats::updated, this, [this] {
+        if (m_enabled && columnCount() > 0)
+            Q_EMIT dataChanged(index(0, 0), index(0, columnCount() - 1));
+    });
+}
+
+SensorDataModel::~SensorDataModel()
+{
+    SystemStats::instance()->removeUser();
+}
+
 QVariant SensorDataModel::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.column() >= m_sensors.size())
         return {};
     const QString id = m_sensors[index.column()];
-    QVariant value;
-    if (id == QLatin1String("os/plasma/plasmaVersion"))
-        value = QStringLiteral(PW_STR(PW_PLASMA_VERSION));
-    else if (id == QLatin1String("os/system/name"))
-        value = QStringLiteral("Windows");
+    SystemStats *stats = SystemStats::instance();
     switch (role) {
     case SensorId: return id;
     case Name:
-    case ShortName: return id.section(u'/', -1);
+    case ShortName:
+    case Description: return stats->name(id);
+    case Unit: return stats->unitSuffix(id);
+    case Minimum: return 0;
+    case Maximum: return id.contains(QLatin1String("Percent")) || id.endsWith(QLatin1String("usage")) ? 100 : 0;
+    case FormattedValue: return stats->formatted(id);
     case Value:
-    case FormattedValue:
-    case Qt::DisplayRole: return value;
+    case Qt::DisplayRole: return stats->value(id);
     default: return {};
     }
 }
