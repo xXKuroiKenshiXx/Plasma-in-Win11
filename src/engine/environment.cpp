@@ -44,6 +44,10 @@ void SetupEnvironment(const std::wstring &root)
     // KDE color scheme. Without it Qt's generic style mixed light controls
     // into Breeze Dark (white text on white). startplasma sets the same.
     SetEnvironmentVariableW(L"QT_QUICK_CONTROLS_STYLE", L"org.kde.desktop");
+    // `plasmashell --version`, `kf6-config --help`... run by widgets (executable
+    // data engine) print to the pipe as on Linux; a Windows GUI app would show
+    // a message box instead, invisible and waiting forever
+    SetEnvironmentVariableW(L"QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGE_BOXES", L"1");
     // GUI apps send Qt messages to OutputDebugString otherwise
     SetEnvironmentVariableW(L"QT_FORCE_STDERR_LOGGING", L"1");
 }

@@ -1,0 +1,32 @@
+--- a/shell/main.cpp
++++ b/shell/main.cpp
+@@ -15,6 +15,8 @@
+ #endif
+ 
+ #include <QApplication>
++#include <cstdio>
++#include <cstring>
+ #include <QCommandLineParser>
+ #ifdef Q_OS_WIN
+ #include <QDateTime>
+@@ -83,6 +85,20 @@
+ 
+ int main(int argc, char *argv[])
+ {
++#ifdef Q_OS_WIN
++    // Widgets run `plasmashell --version` (executable data engine) to learn
++    // the Plasma version. Answer before anything starts: the application
++    // object loads the KDE platform theme, which waits on the session bus,
++    // and the ShellCorona would start a second shell that never exits.
++    for (int i = 1; i < argc; ++i) {
++        if (std::strcmp(argv[i], "-v") == 0 || std::strcmp(argv[i], "--version") == 0) {
++            std::printf("plasmashell %s\n", PROJECT_VERSION);
++            std::fflush(stdout);
++            return 0;
++        }
++    }
++#endif
++
+ #if __has_include(<malloc.h>) && defined(__GLIBC__)
+     setupMalloc();
+ #endif
