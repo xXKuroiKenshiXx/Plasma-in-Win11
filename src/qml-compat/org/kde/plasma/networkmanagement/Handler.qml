@@ -1,20 +1,35 @@
-// Windows: these actions do nothing; use Windows Settings > Network.
 import QtQuick
+import org.kde.plasmawindows.native
+// plasma-nm Handler on Windows: WLAN API and Windows.Devices.Radios
 QtObject {
-    property bool hotspotSupported: false
-    property bool scanning: false
-    property bool airplaneModeEnabled: false
+    readonly property bool scanning: NativeBackend.scanning
+    readonly property bool hotspotSupported: false
     signal connectionActivationFailed(string connectionPath, string message)
-    function enableAirplaneMode(enable) {}
-    function enableNetworking(enable) {}
-    function enableWireless(enable) {}
+    signal hotspotCreated()
+    signal hotspotDisabled()
+    signal wifiCodeReceived(string data, string ssid)
+
+    property var _failures: Connections {
+        target: NativeBackend
+        function onConnectionFailed(ssid, message) { connectionActivationFailed(ssid, message) }
+    }
+
+    function enableWireless(enable) { NativeBackend.setWifiEnabled(enable) }
+    function enableAirplaneMode(enable) { NativeBackend.setAirplaneMode(enable) }
+    function enableNetworking(enable) { NativeBackend.setWifiEnabled(enable) }
     function enableWwan(enable) {}
-    function requestScan(interfaceName) {}
-    function activateConnection(connection, device, specificObject) {}
-    function addAndActivateConnection(device, specificObject, password) {}
-    function deactivateConnection(connection, device) {}
-    function disconnectAll() {}
-    function removeConnection(connection) {}
-    function createHotspot() {}
-    function stopHotspot() {}
+    function requestScan(interfaceName) { NativeBackend.scan() }
+    // connection and specific paths are SSIDs here (see NetworkModel)
+    function activateConnection(connectionPath, devicePath, specificPath) {
+        NativeBackend.connectWifi(specificPath || connectionPath, "")
+    }
+    function addAndActivateConnection(devicePath, specificPath, password) {
+        NativeBackend.connectWifi(specificPath, password || "")
+    }
+    function deactivateConnection(connectionPath, devicePath) { NativeBackend.disconnectWifi() }
+    function disconnectAll() { NativeBackend.disconnectWifi() }
+    function removeConnection(connectionPath) { NativeBackend.forgetWifi(connectionPath) }
+    function requestWifiCode(connectionPath, ssid, securityType) { NativeBackend.openSettings("wifi") }
+    function createHotspot() { NativeBackend.openSettings("hotspot") }
+    function stopHotspot() { NativeBackend.openSettings("hotspot") }
 }

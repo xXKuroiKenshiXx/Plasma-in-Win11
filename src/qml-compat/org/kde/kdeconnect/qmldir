@@ -1,0 +1,3 @@
+module org.kde.kdeconnect
+import org.kde.plasmawindows.native auto
+singleton OpenConfig 1.0 OpenConfig.qml

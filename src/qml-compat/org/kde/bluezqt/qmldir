@@ -1,5 +1,4 @@
 module org.kde.bluezqt
+import org.kde.plasmawindows.native auto
 singleton Manager 1.0 Manager.qml
 DevicesModel 1.0 DevicesModel.qml
-Adapter 1.0 Adapter.qml
-Device 1.0 Device.qml

@@ -102,6 +102,34 @@ Clear-Target "$out\pw-taskswitcher.exe"
 Invoke-Tool cl.exe ($common + @("/MD", "-I$src\taskswitcher") + $qt.Defs + $qt.Inc + @("$src\taskswitcher\main.cpp", "$src\taskswitcher\switcher.cpp", "$o\moc_switcher.cpp", "$o\qrc_switcher.cpp") +
     @("/Fo$o/", "/Fe$out\pw-taskswitcher.exe", "/link", "/SUBSYSTEM:WINDOWS", "/ENTRY:mainCRTStartup", "/LIBPATH:$craft\lib") + $qt.Libs + @("user32.lib", "dwmapi.lib", "advapi32.lib"))
 
+# ---- Windows backends of Linux-only QML modules (src\qml-compat) -----------------------------
+# org.kde.plasmawindows.native: WLAN, radios, Bluetooth, Core Audio, brightness, power.
+# The stand-in modules (org.kde.bluezqt, org.kde.plasma.networkmanagement, ...) are QML on top.
+Write-Host "== qml-compat"
+$o = Join-Path $obj "native"; New-Item -ItemType Directory -Force $o | Out-Null
+$qt = Get-QtFlags @("Core", "Gui", "Qml")
+$nat = "$src\qml-compat\native"
+foreach ($h in "backend", "listmodel", "objects") {
+    Invoke-Tool "$craft\bin\moc.exe" ($qt.Inc + @("$nat\$h.h", "-o", "$o\moc_$h.cpp"))
+}
+Invoke-Tool "$craft\bin\moc.exe" ($qt.Inc + @("$nat\plugin.cpp", "-o", "$o\plugin.moc"))
+$plasmaVersion = (Get-Content (Join-Path $repo "upstream-versions.json") -Raw | ConvertFrom-Json).components.'plasma-desktop'.version
+if (-not $plasmaVersion) { $plasmaVersion = "6" }
+$qmlOut = Join-Path $repo "build\qml"
+$natOut = Join-Path $qmlOut "org\kde\plasmawindows\native"
+New-Item -ItemType Directory -Force $natOut | Out-Null
+Clear-Target "$natOut\pwnative.dll"
+Invoke-Tool cl.exe ($common + @("/MD", "/DQT_PLUGIN", "/DPW_PLASMA_VERSION=$plasmaVersion", "-I$nat", "-I$o") + $qt.Defs + $qt.Inc +
+    (Get-ChildItem "$nat\*.cpp").FullName + @("$o\moc_backend.cpp", "$o\moc_listmodel.cpp", "$o\moc_objects.cpp", "/Fo$o/", "/LD", "/Fe$natOut\pwnative.dll",
+    "/link", "/LIBPATH:$craft\lib") + $qt.Libs + $winLibs + @("wlanapi.lib", "iphlpapi.lib", "windowsapp.lib", "dxva2.lib", "wbemuuid.lib", "oleaut32.lib", "powrprof.lib", "propsys.lib"))
+Remove-Item "$natOut\pwnative.lib", "$natOut\pwnative.exp" -ErrorAction SilentlyContinue
+Set-Content "$natOut\qmldir" "module org.kde.plasmawindows.native`nplugin pwnative`n" -Encoding ascii
+# the stand-ins next to it, and both into the dev runtime
+& robocopy "$src\qml-compat" $qmlOut /E /XD native /XF README.md /NFL /NDL /NJH /NJS /NP | Out-Null
+& robocopy $qmlOut "$craft\qml" /E /NFL /NDL /NJH /NJS /NP /XF *.old | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "copying qml-compat failed ($LASTEXITCODE)" }
+$global:LASTEXITCODE = 0
+
 # the session starts these from the runtime's bin
 foreach ($exe in "trayhost.exe", "pw-taskswitcher.exe") {
     $dst = Join-Path $craft "bin\$exe"

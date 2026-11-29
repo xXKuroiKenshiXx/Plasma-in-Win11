@@ -1,4 +1,5 @@
 module org.kde.plasma.networkmanagement
+import org.kde.plasmawindows.native auto
 NetworkStatus 1.0 NetworkStatus.qml
 Handler 1.0 Handler.qml
 EnabledConnections 1.0 EnabledConnections.qml
@@ -8,5 +9,5 @@ NetworkModel 1.0 NetworkModel.qml
 AppletProxyModel 1.0 AppletProxyModel.qml
 EditorProxyModel 1.0 AppletProxyModel.qml
 MobileProxyModel 1.0 AppletProxyModel.qml
-Configuration 1.0 Configuration.qml
+singleton Configuration 1.0 Configuration.qml
 singleton Enums 1.0 Enums.qml

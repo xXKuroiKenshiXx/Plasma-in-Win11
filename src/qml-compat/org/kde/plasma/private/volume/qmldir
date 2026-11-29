@@ -1,0 +1,13 @@
+module org.kde.plasma.private.volume
+import org.kde.plasmawindows.native auto
+singleton PreferredDevice 1.0 PreferredDevice.qml
+GlobalConfig 1.0 GlobalConfig.qml
+SinkModel 1.0 SinkModel.qml
+SourceModel 1.0 SourceModel.qml
+SinkInputModel 1.0 SinkInputModel.qml
+SourceOutputModel 1.0 EmptyModel.qml
+CardModel 1.0 EmptyModel.qml
+PulseObjectFilterModel 1.0 PulseObjectFilterModel.qml
+VolumeFeedback 1.0 VolumeFeedback.qml
+VolumeMonitor 1.0 VolumeMonitor.qml
+ListItemMenu 1.0 ListItemMenu.qml

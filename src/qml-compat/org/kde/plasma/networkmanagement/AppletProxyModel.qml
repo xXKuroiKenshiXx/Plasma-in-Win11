@@ -1,4 +1,3 @@
 import QtQuick
-ListModel {
-    property var sourceModel: null
-}
+import org.kde.plasmawindows.native
+NativeFilterModel {}

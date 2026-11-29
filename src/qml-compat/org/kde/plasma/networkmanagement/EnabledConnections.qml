@@ -1,8 +1,9 @@
 import QtQuick
+import org.kde.plasmawindows.native
 QtObject {
-    property bool networkingEnabled: true
-    property bool wirelessEnabled: false
-    property bool wirelessHwEnabled: false
-    property bool wwanEnabled: false
-    property bool wwanHwEnabled: false
+    readonly property bool networkingEnabled: true
+    readonly property bool wirelessEnabled: NativeBackend.wifiEnabled
+    readonly property bool wirelessHwEnabled: NativeBackend.wifiAvailable
+    readonly property bool wwanEnabled: false
+    readonly property bool wwanHwEnabled: false
 }

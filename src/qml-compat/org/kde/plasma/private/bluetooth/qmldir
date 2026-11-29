@@ -1,0 +1,5 @@
+module org.kde.plasma.private.bluetooth
+import org.kde.plasmawindows.native auto
+DevicesProxyModel 1.0 DevicesProxyModel.qml
+singleton LaunchApp 1.0 LaunchApp.qml
+singleton Utils 1.0 Utils.qml

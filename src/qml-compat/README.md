@@ -1,13 +1,28 @@
-# QML compatibility modules
+# Linux QML modules on Windows
 
-Inert stand-ins for Linux-only QML modules that third-party Plasma widgets
-import. Windows has no NetworkManager or BlueZ, so these report "nothing
-available" instead of making the whole widget fail to load. They do not
-control the network or Bluetooth: use Windows Settings for that.
+Third-party Plasma widgets import QML modules that, on Linux, talk to system
+services Windows does not have (NetworkManager, BlueZ, PulseAudio, UPower,
+power-profiles-daemon, ksystemstats). Each folder here is a module with the
+same name and the same QML API, implemented on the Windows counterpart, so
+those widgets load and work unchanged:
 
-| Module | Real backend on Linux | Here |
+| Linux module | Linux service | Windows implementation |
 |---|---|---|
-| `org.kde.plasma.networkmanagement` | NetworkManager | no connections listed, networking reported enabled |
-| `org.kde.bluezqt` | BlueZ | no adapters, Bluetooth reported unavailable |
+| `org.kde.plasma.networkmanagement`, `org.kde.networkmanager` | NetworkManager | WLAN API (Wi-Fi list, connect with saved or new profile, disconnect, forget), network list manager (internet), `Windows.Devices.Radios` (Wi-Fi on/off, airplane mode) |
+| `org.kde.bluezqt`, `org.kde.plasma.private.bluetooth` | BlueZ | `Windows.Devices.Radios` (on/off), `Windows.Devices.Bluetooth` (paired classic and LE devices, connection state); pairing and connecting open Windows Settings, sending files opens `fsquirt` |
+| `org.kde.plasma.private.volume` | PulseAudio / PipeWire | Core Audio: output and input devices, default device, volume and mute, per-application volume (mixer sessions) |
+| `org.kde.plasma.private.brightnesscontrolplugin` | PowerDevil | DDC/CI for external monitors, WMI for a laptop panel; Night light opens its Settings page (no public API) |
+| `org.kde.plasma.private.batterymonitor` | UPower, power-profiles-daemon | `GetSystemPowerStatus`, Windows power mode, power requests to keep the PC awake |
+| `org.kde.kdeconnect` | KDE Connect | opens Phone Link |
+| `org.kde.ksysguard.sensors` | ksystemstats | `SensorDataModel` with the Plasma version |
 
-`scripts/package.ps1` copies them into the runtime's `qml` folder.
+The Windows code is one plugin, `native/` (module
+`org.kde.plasmawindows.native`, singleton `NativeBackend`); every module here
+re-exports it (`import ... auto` in its `qmldir`) and adds the Linux names in
+QML. All Windows calls run on a worker thread and are polled every few
+seconds. `scripts/build.ps1` builds it into `build/qml`, `scripts/package.ps1`
+ships it in the runtime's `qml` folder.
+
+Not available on Windows: Bluetooth media player controls (AVRCP), mobile
+broadband, hotspot and VPN management (they open Windows Settings), keyboard
+backlight, Night light control.

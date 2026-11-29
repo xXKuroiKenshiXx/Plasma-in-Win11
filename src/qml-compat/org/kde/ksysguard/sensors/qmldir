@@ -1,0 +1,2 @@
+module org.kde.ksysguard.sensors
+import org.kde.plasmawindows.native auto
