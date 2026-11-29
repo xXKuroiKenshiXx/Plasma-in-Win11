@@ -100,6 +100,15 @@ OFF; `src/CMakeLists.txt`: skip dataengines (X11-era weather/geolocation
 engines with MSVC narrowing errors). Provides the
 `org.kde.plasma.plasma5support` QML module required by kickoff.
 
+`0002-windows-portable-dataengines.patch` - builds the data engines again
+(`src/CMakeLists.txt`), except PackageKit and the X11 mouse engine
+(`src/dataengines/CMakeLists.txt`), and fixes the MSVC narrowing errors of
+the NOAA weather ion (`float(qQNaN())`). Store widgets use these engines
+through `Plasma5Support.DataSource`: `time` (clocks), `executable`
+(running commands), `powermanagement`, `soliddevice`, `hotplug`, `places`,
+`apps`, `weather`... Without them those widgets loaded with no data
+("Could not find plugin plasma5support/dataengine/plasma_engine_time").
+
 M3.3 acceptance: plasmashell shows desktop + wallpaper + panel window
 with kickoff/pager/icontasks/showdesktop applets loaded (no applet load
 errors in the debug log).
@@ -240,6 +249,14 @@ for %%f in (patches\kactivitymanagerd\*.patch) do patch -p1 -d <src-dir> -i %%f
   `WITH_X11=OFF`, `buildTests = False`.
 
 ## plasma-workspace (6.7.4) - M3.6+ shell work
+
+`0016-windows-version-before-shell.patch` - `shell/main.cpp`: `plasmashell
+-v` / `--version` print the version and exit at the very start of `main()`.
+Widgets ask for the Plasma version this way through the `executable` data
+engine. Upstream creates the application (which loads the KDE platform
+theme, waiting on the session bus) and the `ShellCorona` before parsing
+the command line, so on Windows every such call left a second, hung
+plasmashell behind.
 
 `0004-windows-m36-shell.patch` (applied after 0001-0003) - all shell /
 taskbar work of M3.6-M3.7:

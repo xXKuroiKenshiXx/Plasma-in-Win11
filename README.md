@@ -111,10 +111,17 @@ centers") load and work unchanged:
 | `org.kde.plasma.private.brightnesscontrolplugin` | PowerDevil | monitor brightness (DDC/CI), laptop panel brightness |
 | `org.kde.plasma.private.batterymonitor` | UPower, power-profiles-daemon | battery, Windows power mode, keep the PC awake |
 | `org.kde.kdeconnect` | KDE Connect | opens Phone Link |
+| `org.kde.ksysguard.sensors` | ksystemstats | CPU (total, per core, frequency), memory, page file, network rates, system drive, uptime |
+| MPRIS media players (D-Bus) | the players' own MPRIS service | what Windows lists as playing (Spotify, browsers, Media Player...): title, artist, cover, play/pause/next/seek |
+| Plasma5Support data engines | Plasma's data engines | built for Windows: time, executable (commands), power, devices, places, weather... |
 
-Not available: Bluetooth media controls, Night light control (no public
+Not available: temperature sensors (Windows exposes them only to
+administrators), Bluetooth media controls, Night light control (no public
 Windows API; it opens its Settings page), keyboard backlight, mobile
-broadband, VPN and hotspot management. Other Linux-only modules still fail
+broadband, VPN and hotspot management. A widget that ships its own
+compiled Linux plugin (a `.so` file) needs that plugin rebuilt for Windows;
+commands a widget runs (`executable` engine) run in Windows' `cmd`, so Linux
+shell commands in them do not work. Other Linux-only modules still fail
 with `module "..." is not installed`:
 
 | Needs | Examples | Why |
