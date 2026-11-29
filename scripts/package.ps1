@@ -36,7 +36,7 @@ $stage = Join-Path $stageRoot "PlasmaWindows"
 New-Item -ItemType Directory -Force $stage | Out-Null
 
 # debug/link artefacts and build-only tools
-$excludeFiles = @("*.pdb", "*.lib", "*.ilk", "*.exp", "*.a",
+$excludeFiles = @("*.old", "*.pdb", "*.lib", "*.ilk", "*.exp", "*.a",
     # Cyrus SASL user-database tools (not used by Plasma; saslSASLDB needs LMDB)
     "sasldblistusers2.exe", "saslpasswd2.exe", "saslSASLDB.dll",
     # boost.python needs a Python runtime the package does not ship
@@ -60,9 +60,12 @@ foreach ($dir in "bin", "plugins", "qml", "etc\dbus-1", "etc\xdg", "etc\ssl") {
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed for $dir ($LASTEXITCODE)" }
 }
 Copy-Item $exe $stage
-# inert stand-ins for Linux-only QML modules third-party widgets import
-# (NetworkManager, BlueZ): the widget loads instead of failing (src\qml-compat)
-& robocopy (Join-Path $repo "src\qml-compat") "$stage\qml" /E /XF README.md /NFL /NDL /NJH /NJS /NP | Out-Null
+# Linux-only QML modules third-party widgets import (NetworkManager, BlueZ,
+# PulseAudio, PowerDevil...) implemented on Windows APIs: src\qml-compat,
+# built by scripts\build.ps1 into build\qml
+$compat = Join-Path $repo "build\qml\org\kde\plasmawindows\native\pwnative.dll"
+if (-not (Test-Path $compat)) { throw "build first: scripts\build.ps1 (qml-compat)" }
+& robocopy (Join-Path $repo "build\qml") "$stage\qml" /E /XF *.old /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed for qml-compat ($LASTEXITCODE)" }
 # the Qt control panel runs on the runtime's own Qt (bin\qt.conf)
 $appExe = Join-Path $repo "build\bin\plasma-windows-app.exe"
