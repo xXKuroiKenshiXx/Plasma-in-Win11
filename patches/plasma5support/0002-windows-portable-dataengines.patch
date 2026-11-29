@@ -1,0 +1,67 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -2,7 +2,7 @@
+ 
+ add_subdirectory(plasma5support)
+ add_subdirectory(declarativeimports)
+-# add_subdirectory(dataengines)  # X11-era weather/geolocation engines, deferred
++add_subdirectory(dataengines)  # Windows: the portable engines, see dataengines/CMakeLists.txt
+ 
+ ecm_qt_install_logging_categories(
+     EXPORT PLASMA5SUPPORT
+--- a/src/dataengines/CMakeLists.txt
++++ b/src/dataengines/CMakeLists.txt
+@@ -19,8 +19,11 @@
+ add_subdirectory(hotplug)
+ add_subdirectory(soliddevice)
+ add_subdirectory(powermanagement)
+-add_subdirectory(packagekit)
+-add_subdirectory(mouse)
++if (NOT WIN32)
++    # PackageKit and the X11 cursor position do not exist on Windows
++    add_subdirectory(packagekit)
++    add_subdirectory(mouse)
++endif()
+ add_subdirectory(filebrowser)
+ add_subdirectory(places)
+ add_subdirectory(apps)
+--- a/src/dataengines/weather/ions/noaa/ion_noaa.h
++++ b/src/dataengines/weather/ions/noaa/ion_noaa.h
+@@ -38,16 +38,16 @@
+     struct Observation {
+         QDateTime timestamp;
+         QString weather;
+-        float temperature_F = qQNaN();
+-        float humidity = qQNaN();
+-        float windDirection = qQNaN();
+-        float windSpeed = qQNaN();
+-        float windGust = qQNaN();
+-        float pressure = qQNaN();
+-        float dewpoint_F = qQNaN();
+-        float heatindex_F = qQNaN();
+-        float windchill_F = qQNaN();
+-        float visibility = qQNaN();
++        float temperature_F = float(qQNaN());
++        float humidity = float(qQNaN());
++        float windDirection = float(qQNaN());
++        float windSpeed = float(qQNaN());
++        float windGust = float(qQNaN());
++        float pressure = float(qQNaN());
++        float dewpoint_F = float(qQNaN());
++        float heatindex_F = float(qQNaN());
++        float windchill_F = float(qQNaN());
++        float visibility = float(qQNaN());
+         bool isNight = false;
+     };
+     Observation observation;
+@@ -55,8 +55,8 @@
+     struct Forecast {
+         QString day;
+         QString summary;
+-        float low = qQNaN();
+-        float high = qQNaN();
++        float low = float(qQNaN());
++        float high = float(qQNaN());
+         int precipitation = 0;
+         bool isDayTime = true;
+     };
