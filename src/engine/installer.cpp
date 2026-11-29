@@ -16,7 +16,7 @@
 
 namespace pw {
 
-const wchar_t kReleaseZipUrl[] = L"https://github.com/xXKuroiKenshiXx/plasma-windows-win11/releases/latest/download/plasma-windows-runtime-x64.zip";
+const wchar_t kReleaseZipUrl[] = L"https://github.com/xXKuroiKenshiXx/Plasma-in-Win11/releases/latest/download/plasma-windows-runtime-x64.zip";
 
 namespace {
 

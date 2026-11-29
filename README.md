@@ -1,8 +1,8 @@
 ![Plasma for Windows](assets/banner.png)
 
-![Plasma on Windows 11: the desktop, KRunner finding Dolphin and the Windows Calculator](assets/demo.gif)
+<img src="assets/demo.gif" width="100%" alt="Plasma on Windows 11: the desktop, KRunner finding Dolphin and the Windows Calculator">
 
-![Installer and control panel: intro, compatibility check, install, dashboard](assets/app-demo.gif)
+<img src="assets/app-demo.gif" width="100%" alt="Installer and control panel: intro, compatibility check, install, dashboard">
 
 # Plasma for Windows 11
 
@@ -19,7 +19,7 @@ Fork of [ChPu437/plasma-windows](https://github.com/ChPu437/plasma-windows)
 ## Install
 
 1. Download **`PlasmaForWindows.exe`** from the
-   [latest release](https://github.com/xXKuroiKenshiXx/plasma-windows-win11/releases/latest)
+   [latest release](https://github.com/xXKuroiKenshiXx/Plasma-in-Win11/releases/latest)
    and run it. It is a single file with everything it needs (no Qt or other
    downloads first).
 2. After a short intro it checks your PC (Windows 11, x64, free space,
