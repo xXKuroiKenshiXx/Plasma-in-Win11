@@ -7,6 +7,7 @@
 #include <QTimer>
 
 #include "hangwatch.h"
+#include "mprisbridge.h"
 #include "screenshot.h"
 #include "shellintegration.h"
 #include "windowstrayhost.h"
@@ -28,6 +29,7 @@ int main(int argc, char **argv)
     // it was closed) and steps back while Explorer runs again.
     WindowsTrayHost host;
     HangWatch hangWatch; // restarts plasmashell if it stops responding
+    MprisBridge mpris; // Windows media sessions as MPRIS players for Plasma media widgets
     ScreenshotKeys screenshots; // Print Screen while Explorer is off
     app.installNativeEventFilter(&screenshots);
     screenshots.createCommandWindow();
