@@ -1,0 +1,12 @@
+module org.kde.plasma.networkmanagement
+NetworkStatus 1.0 NetworkStatus.qml
+Handler 1.0 Handler.qml
+EnabledConnections 1.0 EnabledConnections.qml
+AvailableDevices 1.0 AvailableDevices.qml
+ConnectionIcon 1.0 ConnectionIcon.qml
+NetworkModel 1.0 NetworkModel.qml
+AppletProxyModel 1.0 AppletProxyModel.qml
+EditorProxyModel 1.0 AppletProxyModel.qml
+MobileProxyModel 1.0 AppletProxyModel.qml
+Configuration 1.0 Configuration.qml
+singleton Enums 1.0 Enums.qml

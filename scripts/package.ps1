@@ -60,6 +60,10 @@ foreach ($dir in "bin", "plugins", "qml", "etc\dbus-1", "etc\xdg", "etc\ssl") {
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed for $dir ($LASTEXITCODE)" }
 }
 Copy-Item $exe $stage
+# inert stand-ins for Linux-only QML modules third-party widgets import
+# (NetworkManager, BlueZ): the widget loads instead of failing (src\qml-compat)
+& robocopy (Join-Path $repo "src\qml-compat") "$stage\qml" /E /XF README.md /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "robocopy failed for qml-compat ($LASTEXITCODE)" }
 # the Qt control panel runs on the runtime's own Qt (bin\qt.conf)
 $appExe = Join-Path $repo "build\bin\plasma-windows-app.exe"
 if (-not (Test-Path $appExe)) { throw "build first: scripts\build.ps1" }
@@ -117,7 +121,11 @@ $bundle = Join-Path $repo "build\bundle"
 $craftBin = Join-Path $CraftRoot "bin"
 
 # ---- 1. the app and its Qt ------------------------------------------------------------
-if (Test-Path $bundle) { Remove-Item $bundle -Recurse -Force }
+if (Test-Path $bundle) { Remove-Item $bundle -Recurse -Force -ErrorAction SilentlyContinue }
+if (Test-Path $bundle) {
+    # a running test copy of the app keeps its DLLs locked: use a fresh folder
+    $bundle = Join-Path ([IO.Path]::GetTempPath()) ("pw-bundle-" + [guid]::NewGuid().ToString("N"))
+}
 New-Item -ItemType Directory $bundle | Out-Null
 Copy-Item $app $bundle
 $env:PATH = "$craftBin;$env:PATH"
