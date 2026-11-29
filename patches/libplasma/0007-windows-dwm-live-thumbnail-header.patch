@@ -1,0 +1,19 @@
+diff --git a/src/declarativeimports/core/windowthumbnail.h b/src/declarativeimports/core/windowthumbnail.h
+index 7b93bbe..7e68d79 100644
+--- a/src/declarativeimports/core/windowthumbnail.h
++++ b/src/declarativeimports/core/windowthumbnail.h
+@@ -133,6 +133,14 @@ private:
+     QImage captureThumbnail();
+     QTimer *m_refreshTimer = nullptr;
+     QImage m_cachedThumbnail;
++    // live DWM thumbnail (0006): DWM composites the source window directly
++    bool eventFilter(QObject *watched, QEvent *event) override;
++    void auditWindowsMode();
++    bool dwmAttach();
++    void dwmDetach();
++    void dwmSyncDest();
++    void *m_dwmThumb = nullptr; // HTHUMBNAIL
++    bool m_dwmLive = false;
+ #endif
+     bool m_xcb = false;
+     bool m_composite = false;

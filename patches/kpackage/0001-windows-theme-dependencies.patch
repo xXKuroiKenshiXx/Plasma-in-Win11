@@ -1,0 +1,34 @@
+diff --git a/src/kpackage/private/packagejobthread.cpp b/src/kpackage/private/packagejobthread.cpp
+index e137684..4dc0511 100644
+--- a/src/kpackage/private/packagejobthread.cpp
++++ b/src/kpackage/private/packagejobthread.cpp
+@@ -196,7 +196,12 @@ bool PackageJobThread::installPackage(const QString &src, const QString &dest, c
+                    mimetype.inherits(QStringLiteral("application/x-tar")) || //
+                    mimetype.inherits(QStringLiteral("application/x-bzip-compressed-tar")) || //
+                    mimetype.inherits(QStringLiteral("application/x-xz")) || //
+-                   mimetype.inherits(QStringLiteral("application/x-lzma"))) {
++                   mimetype.inherits(QStringLiteral("application/x-lzma")) || //
++                   // a tarball typed only by its outer compression (seen on Windows
++                   // when the KDE MIME database is not visible); KTar handles these
++                   mimetype.inherits(QStringLiteral("application/gzip")) || //
++                   mimetype.inherits(QStringLiteral("application/x-bzip")) || //
++                   mimetype.inherits(QStringLiteral("application/x-bzip2"))) {
+             archive = new KTar(src);
+         } else {
+             // qCWarning(KPACKAGE_LOG) << "Could not open package file, unsupported archive format:" << src << mimetype.name();
+@@ -303,6 +308,15 @@ bool PackageJobThread::installPackage(const QString &src, const QString &dest, c
+     for (const QString &dep : dependencies) {
+         QUrl depUrl(dep);
+         const QString knsrcFilePath = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QLatin1String("knsrcfiles/") + depUrl.host());
++#ifdef Q_OS_WIN
++        // Windows has no KWin/SDDM: global themes also pull window decorations
++        // (aurorae.knsrc), KWin scripts or login themes whose content types
++        // are not installed. Skip those instead of failing the whole theme.
++        if (knsrcFilePath.isEmpty()) {
++            qWarning() << "Skipping dependency for a content type not available on Windows" << depUrl;
++            continue;
++        }
++#endif
+         if (knsrcFilePath.isEmpty() && optionalDependencies.contains(depUrl.host())) {
+             qWarning() << "Skipping depdendency due to knsrc files being missing" << depUrl;
+             continue;

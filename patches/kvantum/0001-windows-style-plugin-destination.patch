@@ -1,0 +1,14 @@
+diff --git a/style/CMakeLists.txt b/style/CMakeLists.txt
+index 0521862..e1c1176 100644
+--- a/style/CMakeLists.txt
++++ b/style/CMakeLists.txt
+@@ -174,7 +174,8 @@ else()
+                                 ${X11_LIBRARIES})
+ endif()
+ 
+-install(TARGETS kvantum LIBRARY DESTINATION ${KVANTUM_STYLE_DIR})
++# Windows: a plugin DLL is a RUNTIME artifact; LIBRARY alone puts it in bin
++install(TARGETS kvantum LIBRARY DESTINATION ${KVANTUM_STYLE_DIR} RUNTIME DESTINATION ${KVANTUM_STYLE_DIR})
+ if(QT_VERSION_MAJOR EQUAL 6)
+   install(FILES "${CMAKE_SOURCE_DIR}/color/Kvantum.colors" DESTINATION ${KDE_COLOR_DIR})
+ endif()

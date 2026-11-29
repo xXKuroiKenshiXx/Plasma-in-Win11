@@ -1,0 +1,35 @@
+diff --git a/desktoppackage/contents/views/DesktopEditMode.qml b/desktoppackage/contents/views/DesktopEditMode.qml
+index fd643d9..5d149ba 100644
+--- a/desktoppackage/contents/views/DesktopEditMode.qml
++++ b/desktoppackage/contents/views/DesktopEditMode.qml
+@@ -28,7 +28,13 @@ Item {
+     }
+ 
+     // Those 2 elements have the same parameters as the overview effect
++    // The software scene graph (default on Windows) cannot run shader
++    // effects: MultiEffect renders white there, so the blur is skipped and
++    // the zoomed desktop below uses a plain texture copy.
++    readonly property bool softwareRendering: GraphicsInfo.api === GraphicsInfo.Software
++
+     MultiEffect {
++        visible: !editModeItem.softwareRendering
+         source: containment
+         anchors.fill: parent
+         blurEnabled: true
+@@ -173,7 +179,16 @@ Item {
+             }
+         }
+ 
++        ShaderEffectSource {
++            anchors.fill: parent
++            visible: editModeItem.softwareRendering
++            sourceItem: editModeItem.softwareRendering ? containment : null
++            live: true
++            smooth: true
++        }
++
+         MultiEffect {
++            visible: !editModeItem.softwareRendering
+             anchors.fill: parent
+             source: containment
+             layer.enabled: true

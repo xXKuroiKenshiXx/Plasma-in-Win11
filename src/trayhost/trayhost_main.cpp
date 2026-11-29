@@ -6,23 +6,69 @@
 #include <QCoreApplication>
 #include <QTimer>
 
+#include "shellintegration.h"
 #include "windowstrayhost.h"
 
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
 
-    WindowsTrayHost host;
-    if (!host.start()) {
-        return 1;
+    // --restore: undo the Alt+Tab and folder settings of a tray host that
+    // did not exit cleanly (the launcher runs this when it stops Plasma)
+    if (app.arguments().contains(QStringLiteral("--restore"))) {
+        classicAltTab(false);
+        dolphinForFolders(false);
+        return 0;
     }
 
-    // Periodic dead-icon cleanup only - the old 10s full-table dump was
-    // debug noise in the log.
+    // The session starts the tray host with Plasma. It waits while Explorer
+    // owns the notification area, takes over once Explorer is gone (however
+    // it was closed) and steps back while Explorer runs again.
+    WindowsTrayHost host;
+    bool started = false;
+    QTimer watch;
+    watch.setInterval(2000);
+    auto tick = [&] {
+        if (!started) {
+            if (!otherTrayExists()) {
+                started = host.start();
+                if (started) {
+                    classicAltTab(true);
+                    dolphinForFolders(true);
+                    hideMinimizedWindows(true);
+                }
+            }
+        } else if (otherTrayExists()) {
+            // Explorer is back: hand the icons back and wait again
+            host.stop();
+            classicAltTab(false);
+            dolphinForFolders(false);
+            ownShellWindow(false);
+            // Explorer sets its own minimized-window arrangement
+            started = false;
+        }
+        if (started) {
+            // retried each tick: a leftover desktop-only explorer.exe may still hold it
+            ownShellWindow(true);
+        }
+    };
+    QObject::connect(&watch, &QTimer::timeout, &app, tick);
+    watch.start();
+    tick();
+
+    // Periodic dead-icon cleanup
     QTimer cleanupTimer;
     cleanupTimer.setInterval(10000);
-    QObject::connect(&cleanupTimer, &QTimer::timeout, &host, &WindowsTrayHost::cleanupDeadIcons);
+    QObject::connect(&cleanupTimer, &QTimer::timeout, &host, [&] {
+        if (started) {
+            host.cleanupDeadIcons();
+        }
+    });
     cleanupTimer.start();
 
-    return app.exec();
+    const int rc = app.exec();
+    classicAltTab(false);
+    dolphinForFolders(false);
+    ownShellWindow(false);
+    return rc;
 }

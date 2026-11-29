@@ -113,6 +113,20 @@ index 8e264cd..8213c42 100644
  
  add_subdirectory(notifications)
  add_subdirectory(systemtray)
+diff --git a/containmentactions/CMakeLists.txt b/containmentactions/CMakeLists.txt
+index a3749a1..aafe6d6 100644
+--- a/containmentactions/CMakeLists.txt
++++ b/containmentactions/CMakeLists.txt
+@@ -1,6 +1,6 @@
+ add_subdirectory(contextmenu)
+-add_subdirectory(switchdesktop)
+-add_subdirectory(switchactivity)
++# add_subdirectory(switchdesktop)  # deferred: enabled in later M3 stages
++# add_subdirectory(switchactivity)  # deferred: enabled in later M3 stages
+ add_subdirectory(paste)
+-add_subdirectory(switchwindow)
++# add_subdirectory(switchwindow)  # deferred: enabled in later M3 stages
+ add_subdirectory(applauncher)
 diff --git a/runners/CMakeLists.txt b/runners/CMakeLists.txt
 index 274823a..042eeed 100644
 --- a/runners/CMakeLists.txt
@@ -156,17 +170,3 @@ index 274823a..042eeed 100644
 -    add_subdirectory(kill)
 +#     add_subdirectory(kill)  # deferred: enabled in later M3 stages
  endif()
-diff --git a/containmentactions/CMakeLists.txt b/containmentactions/CMakeLists.txt
-index a3749a1..aafe6d6 100644
---- a/containmentactions/CMakeLists.txt
-+++ b/containmentactions/CMakeLists.txt
-@@ -1,6 +1,6 @@
- add_subdirectory(contextmenu)
--add_subdirectory(switchdesktop)
--add_subdirectory(switchactivity)
-+# add_subdirectory(switchdesktop)  # deferred: enabled in later M3 stages
-+# add_subdirectory(switchactivity)  # deferred: enabled in later M3 stages
- add_subdirectory(paste)
--add_subdirectory(switchwindow)
-+# add_subdirectory(switchwindow)  # deferred: enabled in later M3 stages
- add_subdirectory(applauncher)

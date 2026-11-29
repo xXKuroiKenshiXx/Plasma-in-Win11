@@ -1,0 +1,244 @@
+diff --git a/plasmacalendarplugins/alternatecalendar/provider/solarutils.h b/plasmacalendarplugins/alternatecalendar/provider/solarutils.h
+index f3dc6c6..cd7cb3f 100644
+--- a/plasmacalendarplugins/alternatecalendar/provider/solarutils.h
++++ b/plasmacalendarplugins/alternatecalendar/provider/solarutils.h
+@@ -181,7 +181,7 @@ constexpr std::array<NuationCoefficient, 63> s_nuation{
+     NuationCoefficient{2, -1, 0, 2, 2, -3, 0, 0, 0},
+ };
+ 
+-constexpr double getEarthL0(double t)
++inline double getEarthL0(double t)
+ {
+     double result = 0.0;
+     result += 1.75347045673;
+@@ -746,7 +746,7 @@ constexpr double getEarthL0(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthL1(double t)
++inline double getEarthL1(double t)
+ {
+     double result = 0.0;
+     result += 6283.31966747491;
+@@ -1093,7 +1093,7 @@ constexpr double getEarthL1(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthL2(double t)
++inline double getEarthL2(double t)
+ {
+     double result = 0.0;
+     result += 0.0005291887;
+@@ -1241,7 +1241,7 @@ constexpr double getEarthL2(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthL3(double t)
++inline double getEarthL3(double t)
+ {
+     double result = 0.0;
+     result += 2.89226e-06 * std::cos(5.84384198723 + 6283.0758499914 * t);
+@@ -1269,7 +1269,7 @@ constexpr double getEarthL3(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthL4(double t)
++inline double getEarthL4(double t)
+ {
+     double result = 0.0;
+     result -= -1.14084e-06;
+@@ -1286,7 +1286,7 @@ constexpr double getEarthL4(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthL5(double t)
++inline double getEarthL5(double t)
+ {
+     double result = 0.0;
+     result -= -8.78e-09;
+@@ -1297,7 +1297,7 @@ constexpr double getEarthL5(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthB0(double t)
++inline double getEarthB0(double t)
+ {
+     double result = 0.0;
+     result += 2.7962e-06 * std::cos(3.19870156017 + 84334.6615813083 * t);
+@@ -1487,7 +1487,7 @@ constexpr double getEarthB0(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthB1(double t)
++inline double getEarthB1(double t)
+ {
+     double result = 0.0;
+     result += 9.03e-08 * std::cos(3.8972906189 + 5507.5532386674 * t);
+@@ -1592,7 +1592,7 @@ constexpr double getEarthB1(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthB2(double t)
++inline double getEarthB2(double t)
+ {
+     double result = 0.0;
+     result += 1.662e-08 * std::cos(1.62703209173 + 84334.6615813083 * t);
+@@ -1647,7 +1647,7 @@ constexpr double getEarthB2(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthB3(double t)
++inline double getEarthB3(double t)
+ {
+     double result = 0.0;
+     result += 1.1e-10 * std::cos(0.23877262399 + 7860.4193924392 * t);
+@@ -1664,7 +1664,7 @@ constexpr double getEarthB3(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthB4(double t)
++inline double getEarthB4(double t)
+ {
+     double result = 0.0;
+     result += 4e-11 * std::cos(0.79662198849 + 6438.4962494256 * t);
+@@ -1675,7 +1675,7 @@ constexpr double getEarthB4(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthR0(double t)
++inline double getEarthR0(double t)
+ {
+     double result = 0.0;
+     result += 1.00013988799;
+@@ -2207,7 +2207,7 @@ constexpr double getEarthR0(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthR1(double t)
++inline double getEarthR1(double t)
+ {
+     double result = 0.0;
+     result += 0.00103018608 * std::cos(1.10748969588 + 6283.0758499914 * t);
+@@ -2505,7 +2505,7 @@ constexpr double getEarthR1(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthR2(double t)
++inline double getEarthR2(double t)
+ {
+     double result = 0.0;
+     result += 4.359385e-05 * std::cos(5.78455133738 + 6283.0758499914 * t);
+@@ -2650,7 +2650,7 @@ constexpr double getEarthR2(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthR3(double t)
++inline double getEarthR3(double t)
+ {
+     double result = 0.0;
+     result += 1.44595e-06 * std::cos(4.27319435148 + 6283.0758499914 * t);
+@@ -2683,7 +2683,7 @@ constexpr double getEarthR3(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthR4(double t)
++inline double getEarthR4(double t)
+ {
+     double result = 0.0;
+     result += 3.858e-08 * std::cos(2.56384387339 + 6283.0758499914 * t);
+@@ -2699,7 +2699,7 @@ constexpr double getEarthR4(double t)
+     return result;
+ }
+ 
+-constexpr double getEarthR5(double t)
++inline double getEarthR5(double t)
+ {
+     double result = 0.0;
+     result += 8.6e-10 * std::cos(1.21579741687 + 6283.0758499914 * t);
+@@ -2708,13 +2708,13 @@ constexpr double getEarthR5(double t)
+     return result;
+ }
+ 
+-constexpr double getJulianThousandYears(double jd)
++inline double getJulianThousandYears(double jd)
+ {
+     constexpr double DaysOf1000Years = 365.25 * 1000;
+     return (jd - J2000) / DaysOf1000Years;
+ }
+ 
+-constexpr double mod2Pi(double r)
++inline double mod2Pi(double r)
+ {
+     while (r < 0) {
+         r += std::numbers::pi * 2;
+@@ -2728,7 +2728,7 @@ constexpr double mod2Pi(double r)
+ /**
+  * Calculates the Heliocentric Yellow Meridian (rad) of the Earth by Julian day
+  */
+-constexpr double getSunEclipticLongitudeForEarth(double julianDay)
++inline double getSunEclipticLongitudeForEarth(double julianDay)
+ {
+     const double t = getJulianThousandYears(julianDay);
+     const double L0 = getEarthL0(t);
+@@ -2741,7 +2741,7 @@ constexpr double getSunEclipticLongitudeForEarth(double julianDay)
+     return mod2Pi(L);
+ }
+ 
+-constexpr double getSunEclipticLatitudeForEarth(double jd)
++inline double getSunEclipticLatitudeForEarth(double jd)
+ {
+     const double t = getJulianThousandYears(jd);
+     const double B0 = getEarthB0(t);
+@@ -2753,29 +2753,29 @@ constexpr double getSunEclipticLatitudeForEarth(double jd)
+     return B;
+ }
+ 
+-constexpr double getJulianCentury(double julianDay)
++inline double getJulianCentury(double julianDay)
+ {
+     // days of 100 years
+     constexpr double DaysOfCentury = 365.25 * 100;
+     return (julianDay - J2000) / DaysOfCentury;
+ }
+ 
+-constexpr double secondsToDegrees(double seconds)
++inline double secondsToDegrees(double seconds)
+ {
+     return seconds / 3600;
+ }
+ 
+-constexpr double degreesToRadians(double degrees)
++inline double degreesToRadians(double degrees)
+ {
+     return degrees * std::numbers::pi / 180;
+ }
+ 
+-constexpr double secondsToRadians(double seconds)
++inline double secondsToRadians(double seconds)
+ {
+     return degreesToRadians(secondsToDegrees(seconds));
+ }
+ 
+-consteval double coefficient()
++inline double coefficient()
+ {
+     return secondsToRadians(0.0001);
+ }
+@@ -2805,7 +2805,7 @@ inline double calcEarthLongitudeNutation(double T)
+     return result * coefficient();
+ }
+ 
+-constexpr double Vsop2Fk5LongitudeCorrection(double latitude, double longitude, double julianDay)
++inline double Vsop2Fk5LongitudeCorrection(double latitude, double longitude, double julianDay)
+ {
+     const double t = getJulianCentury(julianDay);
+     const double lp = latitude - degreesToRadians(1.397) * t - degreesToRadians(0.00031) * t * t;
+@@ -2817,7 +2817,7 @@ constexpr double Vsop2Fk5LongitudeCorrection(double latitude, double longitude,
+  * @see https://ftp.imcce.fr/pub/ephem/planets/vsop87/VSOP87D.ear
+  * @return earth longitude in radians
+  */
+-constexpr double getSunRadiusForEarth(double julianDay)
++inline double getSunRadiusForEarth(double julianDay)
+ {
+     const double t = getJulianThousandYears(julianDay);
+     const double R0 = getEarthR0(t);

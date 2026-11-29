@@ -1,272 +1,32 @@
-diff --git a/shell/main.cpp b/shell/main.cpp
-index 5fa1a42..79bd42e 100644
---- a/shell/main.cpp
-+++ b/shell/main.cpp
-@@ -27,8 +27,10 @@
- #include <QDBusMessage>
- #include <QDebug>
- #include <QDir>
-+#include <QIcon>
- #include <QLoggingCategory>
- #include <QMessageBox>
-+#include <QPixmapCache>
- #include <QProcess>
- #include <QQmlDebuggingEnabler>
- #include <QQuickWindow>
-@@ -109,6 +111,38 @@ int main(int argc, char *argv[])
-     QApplication app(argc, argv);
- #ifdef Q_OS_WIN
-     qInstallMessageHandler(plasmaWindowsLogHandler);
+diff --git a/libtaskmanager/CMakeLists.txt b/libtaskmanager/CMakeLists.txt
+index 4c284a7..1bd1112 100644
+--- a/libtaskmanager/CMakeLists.txt
++++ b/libtaskmanager/CMakeLists.txt
+@@ -29,6 +29,13 @@ if (HAVE_X11)
+     )
+ endif()
+ 
++if (WIN32)
++    set(taskmanager_LIB_SRCS
++        ${taskmanager_LIB_SRCS}
++        windowswindowtasksmodel.cpp
++    )
++endif()
 +
-+    // Craft bundles data next to the executable (bin/data); Qt's icon theme
-+    // search paths (QStandardPaths) do not know about that layout on Windows,
-+    // and the Kirigami controls plugin overwrites the search paths during QML
-+    // engine setup - so re-assert the path after that happened and refresh
-+    // the cached icon pixmaps.
-+    const QString dataIcons = QCoreApplication::applicationDirPath() + QStringLiteral("/data/icons");
-+    QStringList iconPaths = QIcon::themeSearchPaths();
-+    if (!iconPaths.contains(dataIcons)) {
-+        iconPaths.prepend(dataIcons);
-+        QIcon::setThemeSearchPaths(iconPaths);
-+    }
-+    QTimer::singleShot(100, &app, []() {
-+#ifdef Q_OS_WIN
-+        // Must run after the Kirigami controls plugin overwrote the search
-+        // paths (QML engine setup) but before the panel QML renders its
-+        // icons - otherwise the icons are cached as empty.
-+        const QString dataIcons = QCoreApplication::applicationDirPath() + QStringLiteral("/data/icons");
-+        QStringList paths = QIcon::themeSearchPaths();
-+        if (!paths.contains(dataIcons)) {
-+            paths.prepend(dataIcons);
-+            QIcon::setThemeSearchPaths(paths);
-+            QPixmapCache::clear();
-+            const auto windows = QGuiApplication::allWindows();
-+            for (QWindow *w : windows) {
-+                if (auto *qw = qobject_cast<QQuickWindow *>(w)) {
-+                    qw->update();
-+                }
-+            }
-+        }
-+#endif
-+    });
- #endif
+ if (WITH_WAYLAND)
+     set(taskmanager_LIB_SRCS
+         ${taskmanager_LIB_SRCS}
+@@ -94,6 +101,10 @@ if (HAVE_X11)
+     target_link_libraries(taskmanager PRIVATE X11::X11)
+ endif()
  
-     qunsetenv("QT_WAYLAND_DISABLE_FIXED_POSITIONS");
-diff --git a/shell/shellcorona.cpp b/shell/shellcorona.cpp
-index 0f1a278..b56eb15 100644
---- a/shell/shellcorona.cpp
-+++ b/shell/shellcorona.cpp
-@@ -1838,7 +1838,15 @@ void ShellCorona::syncAppConfig()
- 
- void ShellCorona::setDashboardShown(bool show)
- {
-+#ifndef Q_OS_WIN
-     KWindowSystem::setShowingDesktop(show);
-+#else
-+    Q_UNUSED(show);
-+    // Windows: "show desktop" is a KWin compositor effect; the KWindowSystem
-+    // Windows backend implements setShowingDesktop(true) by minimizing every
-+    // top-level window, which would also minimize the desktop view itself
-+    // when entering edit mode.
-+#endif
- }
- 
- void ShellCorona::toggleDashboard()
-diff --git a/shell/desktopview.cpp b/shell/desktopview.cpp
-index f58998a..d073a8a 100644
---- a/shell/desktopview.cpp
-+++ b/shell/desktopview.cpp
-@@ -19,6 +19,10 @@
- #include <QQuickItem>
- #include <QScreen>
- 
-+#ifdef Q_OS_WIN
-+#include <windows.h>
-+#endif
++if (WIN32)
++    target_link_libraries(taskmanager PRIVATE dwmapi)
++endif()
 +
- #include <PlasmaQuick/AppletQuickItem>
- 
- #include <KAuthorized>
-@@ -100,6 +104,14 @@ void DesktopView::showEvent(QShowEvent *e)
- {
-     QQuickWindow::showEvent(e);
-     adaptToScreen();
-+#ifdef Q_OS_WIN
-+    // Keep the desktop at the bottom of the window stack like KDE's desktop
-+    // window type: never take activation (clicks must not raise it above
-+    // other windows) and re-assert HWND_BOTTOM whenever shown.
-+    HWND hwnd = reinterpret_cast<HWND>(winId());
-+    SetWindowLongPtr(hwnd, GWL_EXSTYLE, GetWindowLongPtr(hwnd, GWL_EXSTYLE) | WS_EX_NOACTIVATE);
-+    SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-+#endif
- }
- 
- void DesktopView::setScreenToFollow(QScreen *screen)
-@@ -386,6 +398,18 @@ bool DesktopView::event(QEvent *e)
-         }
-     }
- 
-+#ifdef Q_OS_WIN
-+    // Anything can raise the desktop (owner chains when a dialog activates,
-+    // edit mode, snap layouts...); re-assert HWND_BOTTOM so it always stays
-+    // below regular windows like KDE's desktop window type.
-+    if (e->type() == QEvent::Expose || e->type() == QEvent::ActivationChange || e->type() == QEvent::WindowActivate) {
-+        QTimer::singleShot(0, this, [this]() {
-+            HWND hwnd = reinterpret_cast<HWND>(winId());
-+            SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-+        });
-+    }
-+#endif
-+
-     return PlasmaQuick::ContainmentView::event(e);
- }
- 
-diff --git a/shell/panelview.cpp b/shell/panelview.cpp
-index cdb1e5c..ed30de9 100644
---- a/shell/panelview.cpp
-+++ b/shell/panelview.cpp
-@@ -14,6 +14,10 @@
- #include "panelconfigview.h"
- #include "panelshadows_p.h"
- #include "panelview.h"
-+
-+#ifdef Q_OS_WIN
-+#include <windows.h>
-+#endif
- #include "shellcorona.h"
- 
- #include <QAction>
-@@ -1088,6 +1092,9 @@ void PanelView::moveEvent(QMoveEvent *ev)
-     if (m_screenToFollow && !m_screenToFollow->geometry().contains(geometry())) {
-         positionPanel();
-     }
-+#ifdef Q_OS_WIN
-+    updateWorkArea(isVisible());
-+#endif
- }
- 
- void PanelView::keyPressEvent(QKeyEvent *event)
-@@ -1160,8 +1167,63 @@ void PanelView::showEvent(QShowEvent *event)
- 
-     integrateScreen();
-     updateEditModeLabel();
-+
-+#ifdef Q_OS_WIN
-+    // Like the Windows taskbar, reserve the panel strip in the system work
-+    // area so maximized windows do not extend under the panel.
-+    updateWorkArea(true);
-+#endif
- }
- 
-+void PanelView::hideEvent(QHideEvent *event)
-+{
-+    PlasmaQuick::ContainmentView::hideEvent(event);
-+
-+#ifdef Q_OS_WIN
-+    updateWorkArea(false);
-+#endif
-+}
-+
-+#ifdef Q_OS_WIN
-+void PanelView::updateWorkArea(bool visible)
-+{
-+    QScreen *scr = screen();
-+    if (!scr) {
-+        return;
-+    }
-+    // QScreen::geometry() is in device-independent pixels; SPI_SETWORKAREA
-+    // wants physical pixels - scale by the device pixel ratio (on a 150%
-+    // display the work area was reserved 1.5x too small without this).
-+    const qreal dpr = scr->devicePixelRatio();
-+    const QRect sr = scr->geometry();
-+    RECT wa = {static_cast<LONG>(sr.left() * dpr),
-+               static_cast<LONG>(sr.top() * dpr),
-+               static_cast<LONG>((sr.right() + 1) * dpr),
-+               static_cast<LONG>((sr.bottom() + 1) * dpr)};
-+    if (visible) {
-+        const QRect pr = frameGeometry();
-+        switch (containment() ? containment()->location() : Plasma::Types::Floating) {
-+        case Plasma::Types::LeftEdge:
-+            wa.left = static_cast<LONG>((pr.right() + 1) * dpr);
-+            break;
-+        case Plasma::Types::RightEdge:
-+            wa.right = static_cast<LONG>(pr.left() * dpr);
-+            break;
-+        case Plasma::Types::TopEdge:
-+            wa.top = static_cast<LONG>((pr.bottom() + 1) * dpr);
-+            break;
-+        case Plasma::Types::BottomEdge:
-+            wa.bottom = static_cast<LONG>(pr.top() * dpr);
-+            break;
-+        default:
-+            break;
-+        }
-+    }
-+    SystemParametersInfo(SPI_SETWORKAREA, 0, &wa, SPIF_SENDCHANGE);
-+}
-+
-+#endif
-+
- void PanelView::setScreenToFollow(QScreen *screen)
- {
-     if (screen == m_screenToFollow) {
-diff --git a/shell/panelview.h b/shell/panelview.h
-index 19c5b67..8f67186 100644
---- a/shell/panelview.h
-+++ b/shell/panelview.h
-@@ -268,9 +268,13 @@ protected:
- 
-     void resizeEvent(QResizeEvent *ev) override;
-     void showEvent(QShowEvent *event) override;
-+    void hideEvent(QHideEvent *event) override;
-     void moveEvent(QMoveEvent *ev) override;
-     void keyPressEvent(QKeyEvent *event) override;
-     bool event(QEvent *e) override;
-+#ifdef Q_OS_WIN
-+    void updateWorkArea(bool visible);
-+#endif
- 
- Q_SIGNALS:
-     void alignmentChanged();
-diff --git a/shell/CMakeLists.txt b/shell/CMakeLists.txt
-index ed976d2..74716f8 100644
---- a/shell/CMakeLists.txt
-+++ b/shell/CMakeLists.txt
-@@ -124,6 +124,7 @@ target_link_libraries(plasmashell PRIVATE
-  KF6::GlobalAccel
-  KF6::GuiAddons
-  KF6::I18n
-+ KF6::IconThemes
-  KF6::KIOCore
-  KF6::Package
-  KF6::Notifications
-diff --git a/libtaskmanager/windowtasksmodel.cpp b/libtaskmanager/windowtasksmodel.cpp
-index 05e9ca0..0254c97 100644
---- a/libtaskmanager/windowtasksmodel.cpp
-+++ b/libtaskmanager/windowtasksmodel.cpp
-@@ -15,6 +15,9 @@
- #if HAVE_X11
- #include "xwindowtasksmodel.h"
- #endif
-+#ifdef Q_OS_WIN
-+#include "windowswindowtasksmodel.h"
-+#endif
- 
- #include <KWindowSystem>
- 
-@@ -67,6 +70,12 @@ void WindowTasksModel::Private::initSourceTasksModel()
-     }
- #endif
- 
-+#ifdef Q_OS_WIN
-+    if (!sourceTasksModel) {
-+        sourceTasksModel = new WindowsWindowTasksModel();
-+    }
-+#endif
-+
-     q->setSourceModel(sourceTasksModel);
- }
- 
+ set_target_properties(taskmanager PROPERTIES
+                       VERSION ${PROJECT_VERSION}
+                       SOVERSION 6
 diff --git a/libtaskmanager/concatenatetasksproxymodel.cpp b/libtaskmanager/concatenatetasksproxymodel.cpp
 index 27e470f..f978715 100644
 --- a/libtaskmanager/concatenatetasksproxymodel.cpp
@@ -519,87 +279,9 @@ index 02a49b1..0e93938 100644
  };
  
  }
-diff --git a/libtaskmanager/CMakeLists.txt b/libtaskmanager/CMakeLists.txt
-index 4c284a7..1bd1112 100644
---- a/libtaskmanager/CMakeLists.txt
-+++ b/libtaskmanager/CMakeLists.txt
-@@ -29,6 +29,13 @@ if (HAVE_X11)
-     )
- endif()
- 
-+if (WIN32)
-+    set(taskmanager_LIB_SRCS
-+        ${taskmanager_LIB_SRCS}
-+        windowswindowtasksmodel.cpp
-+    )
-+endif()
-+
- if (WITH_WAYLAND)
-     set(taskmanager_LIB_SRCS
-         ${taskmanager_LIB_SRCS}
-@@ -94,6 +101,10 @@ if (HAVE_X11)
-     target_link_libraries(taskmanager PRIVATE X11::X11)
- endif()
- 
-+if (WIN32)
-+    target_link_libraries(taskmanager PRIVATE dwmapi)
-+endif()
-+
- set_target_properties(taskmanager PROPERTIES
-                       VERSION ${PROJECT_VERSION}
-                       SOVERSION 6
-diff --git a/libtaskmanager/windowswindowtasksmodel.h b/libtaskmanager/windowswindowtasksmodel.h
-new file mode 100644
---- /dev/null
-+++ b/libtaskmanager/windowswindowtasksmodel.h
-@@ -0,0 +1,44 @@
-+/*
-+    SPDX-FileCopyrightText: 2026 Plasma Windows contributors
-+
-+    SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
-+*/
-+#pragma once
-+
-+#include "abstractwindowtasksmodel.h"
-+
-+#include "taskmanager_export.h"
-+
-+#include <QUrl>
-+
-+/**
-+ * A window tasks model based on the native Win32 window management API.
-+ */
-+class Q_DECL_HIDDEN WindowsWindowTasksModel : public TaskManager::AbstractWindowTasksModel
-+{
-+    Q_OBJECT
-+
-+public:
-+    explicit WindowsWindowTasksModel(QObject *parent = nullptr);
-+    ~WindowsWindowTasksModel() override;
-+
-+    QVariant data(const QModelIndex &index, int role) const override;
-+    int rowCount(const QModelIndex &parent = QModelIndex()) const override;
-+
-+    void requestActivate(const QModelIndex &index) override;
-+    void requestNewInstance(const QModelIndex &index) override;
-+    void requestClose(const QModelIndex &index) override;
-+    void requestMove(const QModelIndex &index) override;
-+    void requestResize(const QModelIndex &index) override;
-+    void requestToggleMinimized(const QModelIndex &index) override;
-+    void requestToggleMaximized(const QModelIndex &index) override;
-+    void requestToggleKeepAbove(const QModelIndex &index) override;
-+    void requestToggleKeepBelow(const QModelIndex &index) override;
-+    void requestToggleFullScreen(const QModelIndex &index) override;
-+    void requestToggleShaded(const QModelIndex &index) override;
-+    void requestToggleNoBorder(const QModelIndex &index) override;
-+
-+private:
-+    class Private;
-+    Private *const d;
-+};
-+
 diff --git a/libtaskmanager/windowswindowtasksmodel.cpp b/libtaskmanager/windowswindowtasksmodel.cpp
 new file mode 100644
+index 0000000..986a61a
 --- /dev/null
 +++ b/libtaskmanager/windowswindowtasksmodel.cpp
 @@ -0,0 +1,448 @@
@@ -1051,3 +733,323 @@ new file mode 100644
 +{
 +    Q_UNUSED(index)
 +}
+diff --git a/libtaskmanager/windowswindowtasksmodel.h b/libtaskmanager/windowswindowtasksmodel.h
+new file mode 100644
+index 0000000..a3db2ae
+--- /dev/null
++++ b/libtaskmanager/windowswindowtasksmodel.h
+@@ -0,0 +1,45 @@
++/*
++    SPDX-FileCopyrightText: 2026 Plasma Windows contributors
++
++    SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
++*/
++#pragma once
++
++#include "abstractwindowtasksmodel.h"
++
++#include "taskmanager_export.h"
++
++#include <QUrl>
++
++/**
++ * A window tasks model based on the native Win32 window management API.
++ */
++class Q_DECL_HIDDEN WindowsWindowTasksModel : public TaskManager::AbstractWindowTasksModel
++{
++    Q_OBJECT
++
++public:
++    explicit WindowsWindowTasksModel(QObject *parent = nullptr);
++    ~WindowsWindowTasksModel() override;
++
++    QVariant data(const QModelIndex &index, int role) const override;
++    int rowCount(const QModelIndex &parent = QModelIndex()) const override;
++
++    void requestActivate(const QModelIndex &index) override;
++    void requestNewInstance(const QModelIndex &index) override;
++    void requestClose(const QModelIndex &index) override;
++    void requestMove(const QModelIndex &index) override;
++    void requestResize(const QModelIndex &index) override;
++    void requestToggleMinimized(const QModelIndex &index) override;
++    void requestToggleMaximized(const QModelIndex &index) override;
++    void requestToggleKeepAbove(const QModelIndex &index) override;
++    void requestToggleKeepBelow(const QModelIndex &index) override;
++    void requestToggleFullScreen(const QModelIndex &index) override;
++    void requestToggleShaded(const QModelIndex &index) override;
++    void requestToggleNoBorder(const QModelIndex &index) override;
++
++private:
++    class Private;
++    Private *const d;
++};
++
+diff --git a/libtaskmanager/windowtasksmodel.cpp b/libtaskmanager/windowtasksmodel.cpp
+index 05e9ca0..0254c97 100644
+--- a/libtaskmanager/windowtasksmodel.cpp
++++ b/libtaskmanager/windowtasksmodel.cpp
+@@ -15,6 +15,9 @@
+ #if HAVE_X11
+ #include "xwindowtasksmodel.h"
+ #endif
++#ifdef Q_OS_WIN
++#include "windowswindowtasksmodel.h"
++#endif
+ 
+ #include <KWindowSystem>
+ 
+@@ -67,6 +70,12 @@ void WindowTasksModel::Private::initSourceTasksModel()
+     }
+ #endif
+ 
++#ifdef Q_OS_WIN
++    if (!sourceTasksModel) {
++        sourceTasksModel = new WindowsWindowTasksModel();
++    }
++#endif
++
+     q->setSourceModel(sourceTasksModel);
+ }
+ 
+diff --git a/shell/CMakeLists.txt b/shell/CMakeLists.txt
+index ed976d2..74716f8 100644
+--- a/shell/CMakeLists.txt
++++ b/shell/CMakeLists.txt
+@@ -124,6 +124,7 @@ target_link_libraries(plasmashell PRIVATE
+  KF6::GlobalAccel
+  KF6::GuiAddons
+  KF6::I18n
++ KF6::IconThemes
+  KF6::KIOCore
+  KF6::Package
+  KF6::Notifications
+diff --git a/shell/desktopview.cpp b/shell/desktopview.cpp
+index f58998a..d073a8a 100644
+--- a/shell/desktopview.cpp
++++ b/shell/desktopview.cpp
+@@ -19,6 +19,10 @@
+ #include <QQuickItem>
+ #include <QScreen>
+ 
++#ifdef Q_OS_WIN
++#include <windows.h>
++#endif
++
+ #include <PlasmaQuick/AppletQuickItem>
+ 
+ #include <KAuthorized>
+@@ -100,6 +104,14 @@ void DesktopView::showEvent(QShowEvent *e)
+ {
+     QQuickWindow::showEvent(e);
+     adaptToScreen();
++#ifdef Q_OS_WIN
++    // Keep the desktop at the bottom of the window stack like KDE's desktop
++    // window type: never take activation (clicks must not raise it above
++    // other windows) and re-assert HWND_BOTTOM whenever shown.
++    HWND hwnd = reinterpret_cast<HWND>(winId());
++    SetWindowLongPtr(hwnd, GWL_EXSTYLE, GetWindowLongPtr(hwnd, GWL_EXSTYLE) | WS_EX_NOACTIVATE);
++    SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
++#endif
+ }
+ 
+ void DesktopView::setScreenToFollow(QScreen *screen)
+@@ -386,6 +398,18 @@ bool DesktopView::event(QEvent *e)
+         }
+     }
+ 
++#ifdef Q_OS_WIN
++    // Anything can raise the desktop (owner chains when a dialog activates,
++    // edit mode, snap layouts...); re-assert HWND_BOTTOM so it always stays
++    // below regular windows like KDE's desktop window type.
++    if (e->type() == QEvent::Expose || e->type() == QEvent::ActivationChange || e->type() == QEvent::WindowActivate) {
++        QTimer::singleShot(0, this, [this]() {
++            HWND hwnd = reinterpret_cast<HWND>(winId());
++            SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
++        });
++    }
++#endif
++
+     return PlasmaQuick::ContainmentView::event(e);
+ }
+ 
+diff --git a/shell/main.cpp b/shell/main.cpp
+index 5fa1a42..99db1d3 100644
+--- a/shell/main.cpp
++++ b/shell/main.cpp
+@@ -27,8 +27,10 @@
+ #include <QDBusMessage>
+ #include <QDebug>
+ #include <QDir>
++#include <QIcon>
+ #include <QLoggingCategory>
+ #include <QMessageBox>
++#include <QPixmapCache>
+ #include <QProcess>
+ #include <QQmlDebuggingEnabler>
+ #include <QQuickWindow>
+@@ -109,6 +111,38 @@ int main(int argc, char *argv[])
+     QApplication app(argc, argv);
+ #ifdef Q_OS_WIN
+     qInstallMessageHandler(plasmaWindowsLogHandler);
++
++    // Craft bundles data next to the executable (bin/data); Qt's icon theme
++    // search paths (QStandardPaths) do not know about that layout on Windows,
++    // and the Kirigami controls plugin overwrites the search paths during QML
++    // engine setup - so re-assert the path after that happened and refresh
++    // the cached icon pixmaps.
++    const QString dataIcons = QCoreApplication::applicationDirPath() + QStringLiteral("/data/icons");
++    QStringList iconPaths = QIcon::themeSearchPaths();
++    if (!iconPaths.contains(dataIcons)) {
++        iconPaths.prepend(dataIcons);
++        QIcon::setThemeSearchPaths(iconPaths);
++    }
++    QTimer::singleShot(100, &app, []() {
++#ifdef Q_OS_WIN
++        // Must run after the Kirigami controls plugin overwrote the search
++        // paths (QML engine setup) but before the panel QML renders its
++        // icons - otherwise the icons are cached as empty.
++        const QString dataIcons = QCoreApplication::applicationDirPath() + QStringLiteral("/data/icons");
++        QStringList paths = QIcon::themeSearchPaths();
++        if (!paths.contains(dataIcons)) {
++            paths.prepend(dataIcons);
++            QIcon::setThemeSearchPaths(paths);
++            QPixmapCache::clear();
++            const auto windows = QGuiApplication::allWindows();
++            for (QWindow *w : windows) {
++                if (auto *qw = qobject_cast<QQuickWindow *>(w)) {
++                    qw->update();
++                }
++            }
++        }
++#endif
++    });
+ #endif
+ 
+     qunsetenv("QT_WAYLAND_DISABLE_FIXED_POSITIONS");
+diff --git a/shell/panelview.cpp b/shell/panelview.cpp
+index cdb1e5c..a69a488 100644
+--- a/shell/panelview.cpp
++++ b/shell/panelview.cpp
+@@ -14,6 +14,10 @@
+ #include "panelconfigview.h"
+ #include "panelshadows_p.h"
+ #include "panelview.h"
++
++#ifdef Q_OS_WIN
++#include <windows.h>
++#endif
+ #include "shellcorona.h"
+ 
+ #include <QAction>
+@@ -1088,6 +1092,9 @@ void PanelView::moveEvent(QMoveEvent *ev)
+     if (m_screenToFollow && !m_screenToFollow->geometry().contains(geometry())) {
+         positionPanel();
+     }
++#ifdef Q_OS_WIN
++    updateWorkArea(isVisible());
++#endif
+ }
+ 
+ void PanelView::keyPressEvent(QKeyEvent *event)
+@@ -1160,8 +1167,63 @@ void PanelView::showEvent(QShowEvent *event)
+ 
+     integrateScreen();
+     updateEditModeLabel();
++
++#ifdef Q_OS_WIN
++    // Like the Windows taskbar, reserve the panel strip in the system work
++    // area so maximized windows do not extend under the panel.
++    updateWorkArea(true);
++#endif
++}
++
++void PanelView::hideEvent(QHideEvent *event)
++{
++    PlasmaQuick::ContainmentView::hideEvent(event);
++
++#ifdef Q_OS_WIN
++    updateWorkArea(false);
++#endif
++}
++
++#ifdef Q_OS_WIN
++void PanelView::updateWorkArea(bool visible)
++{
++    QScreen *scr = screen();
++    if (!scr) {
++        return;
++    }
++    // QScreen::geometry() is in device-independent pixels; SPI_SETWORKAREA
++    // wants physical pixels - scale by the device pixel ratio (on a 150%
++    // display the work area was reserved 1.5x too small without this).
++    const qreal dpr = scr->devicePixelRatio();
++    const QRect sr = scr->geometry();
++    RECT wa = {static_cast<LONG>(sr.left() * dpr),
++               static_cast<LONG>(sr.top() * dpr),
++               static_cast<LONG>((sr.right() + 1) * dpr),
++               static_cast<LONG>((sr.bottom() + 1) * dpr)};
++    if (visible) {
++        const QRect pr = frameGeometry();
++        switch (containment() ? containment()->location() : Plasma::Types::Floating) {
++        case Plasma::Types::LeftEdge:
++            wa.left = static_cast<LONG>((pr.right() + 1) * dpr);
++            break;
++        case Plasma::Types::RightEdge:
++            wa.right = static_cast<LONG>(pr.left() * dpr);
++            break;
++        case Plasma::Types::TopEdge:
++            wa.top = static_cast<LONG>((pr.bottom() + 1) * dpr);
++            break;
++        case Plasma::Types::BottomEdge:
++            wa.bottom = static_cast<LONG>(pr.top() * dpr);
++            break;
++        default:
++            break;
++        }
++    }
++    SystemParametersInfo(SPI_SETWORKAREA, 0, &wa, SPIF_SENDCHANGE);
+ }
+ 
++#endif
++
+ void PanelView::setScreenToFollow(QScreen *screen)
+ {
+     if (screen == m_screenToFollow) {
+diff --git a/shell/panelview.h b/shell/panelview.h
+index 19c5b67..8f67186 100644
+--- a/shell/panelview.h
++++ b/shell/panelview.h
+@@ -268,9 +268,13 @@ protected:
+ 
+     void resizeEvent(QResizeEvent *ev) override;
+     void showEvent(QShowEvent *event) override;
++    void hideEvent(QHideEvent *event) override;
+     void moveEvent(QMoveEvent *ev) override;
+     void keyPressEvent(QKeyEvent *event) override;
+     bool event(QEvent *e) override;
++#ifdef Q_OS_WIN
++    void updateWorkArea(bool visible);
++#endif
+ 
+ Q_SIGNALS:
+     void alignmentChanged();
+diff --git a/shell/shellcorona.cpp b/shell/shellcorona.cpp
+index 0f1a278..b56eb15 100644
+--- a/shell/shellcorona.cpp
++++ b/shell/shellcorona.cpp
+@@ -1838,7 +1838,15 @@ void ShellCorona::syncAppConfig()
+ 
+ void ShellCorona::setDashboardShown(bool show)
+ {
++#ifndef Q_OS_WIN
+     KWindowSystem::setShowingDesktop(show);
++#else
++    Q_UNUSED(show);
++    // Windows: "show desktop" is a KWin compositor effect; the KWindowSystem
++    // Windows backend implements setShowingDesktop(true) by minimizing every
++    // top-level window, which would also minimize the desktop view itself
++    // when entering edit mode.
++#endif
+ }
+ 
+ void ShellCorona::toggleDashboard()

@@ -1,0 +1,29 @@
+diff --git a/krunner/CMakeLists.txt b/krunner/CMakeLists.txt
+index 7f14e54..807946c 100644
+--- a/krunner/CMakeLists.txt
++++ b/krunner/CMakeLists.txt
+@@ -38,6 +38,13 @@ endif()
+ install(TARGETS krunner ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+ install(FILES ${krunner_dbusAppXML} DESTINATION ${KDE_INSTALL_DBUSINTERFACEDIR} )
+ 
++if(WIN32)
++    # bare name: found on the session PATH; an absolute build-root path
++    # without .exe could not be launched and broke relocated installs
++    set(KRUNNER_EXEC krunner)
++else()
++    set(KRUNNER_EXEC ${CMAKE_INSTALL_PREFIX}/bin/krunner)
++endif()
+ configure_file(org.kde.krunner.desktop.cmake ${CMAKE_CURRENT_BINARY_DIR}/org.kde.krunner.desktop @ONLY)
+ install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/org.kde.krunner.desktop DESTINATION ${KDE_INSTALL_DATADIR}/kglobalaccel)
+ 
+diff --git a/krunner/org.kde.krunner.desktop.cmake b/krunner/org.kde.krunner.desktop.cmake
+index 8966927..cc11430 100644
+--- a/krunner/org.kde.krunner.desktop.cmake
++++ b/krunner/org.kde.krunner.desktop.cmake
+@@ -1,5 +1,5 @@
+ [Desktop Entry]
+-Exec=@CMAKE_INSTALL_PREFIX@/bin/krunner
++Exec=@KRUNNER_EXEC@
+ Name=KRunner
+ Name[ar]=مشغّل.ك
+ Name[ast]=KRunner

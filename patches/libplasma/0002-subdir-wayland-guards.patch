@@ -1,4 +1,62 @@
+diff --git a/src/declarativeimports/core/CMakeLists.txt b/src/declarativeimports/core/CMakeLists.txt
+index ea1a0f6..6122e41 100644
+--- a/src/declarativeimports/core/CMakeLists.txt
++++ b/src/declarativeimports/core/CMakeLists.txt
+@@ -39,7 +39,6 @@ target_link_libraries(corebindingsplugin PRIVATE
+         KF6::I18nQml
+         Plasma::Plasma
+         Plasma::PlasmaQuick
+-        Wayland::Client
+ )
+ 
+ if(HAVE_X11)
+diff --git a/src/declarativeimports/core/windowthumbnail.cpp b/src/declarativeimports/core/windowthumbnail.cpp
+index 7af6e3b..6a54fd6 100644
+--- a/src/declarativeimports/core/windowthumbnail.cpp
++++ b/src/declarativeimports/core/windowthumbnail.cpp
+@@ -6,7 +6,9 @@
+ #include "windowthumbnail.h"
+ // KF5
+ #include <KWindowSystem>
++#ifndef Q_OS_WIN
+ #include <KX11Extras>
++#endif
+ // Qt
+ #include <QGuiApplication>
+ #include <QIcon>
+@@ -282,6 +284,7 @@ void WindowThumbnail::setWinId(uint32_t winId)
+     if (m_winId == winId) {
+         return;
+     }
++#ifndef Q_OS_WIN
+     if (KWindowSystem::isPlatformX11() && !KX11Extras::self()->hasWId(winId)) {
+         // invalid Id, don't updated
+         return;
+@@ -290,6 +293,7 @@ void WindowThumbnail::setWinId(uint32_t winId)
+         // don't redirect to yourself
+         return;
+     }
++#endif
+     stopRedirecting();
+     m_winId = winId;
+ 
+@@ -395,12 +399,14 @@ bool WindowThumbnail::nativeEventFilter(const QByteArray &eventType, void *messa
+ void WindowThumbnail::iconToTexture(WindowTextureProvider *textureProvider)
+ {
+     QIcon icon;
++#ifndef Q_OS_WIN
+     if (KWindowSystem::isPlatformX11() && KX11Extras::self()->hasWId(m_winId)) {
+         icon = KX11Extras::self()->icon(m_winId, boundingRect().width(), boundingRect().height());
+     } else {
+         // fallback to plasma icon
+         icon = QIcon::fromTheme(QStringLiteral("plasma"));
+     }
++#endif
+     QImage image = icon.pixmap(boundingRect().size().toSize(), window()->devicePixelRatio()).toImage();
+     textureProvider->setTexture(window()->createTextureFromImage(image, QQuickWindow::TextureCanUseAtlas));
+ }
 diff --git a/src/plasma/CMakeLists.txt b/src/plasma/CMakeLists.txt
+index c4fb1fc..48292f3 100644
 --- a/src/plasma/CMakeLists.txt
 +++ b/src/plasma/CMakeLists.txt
 @@ -53,11 +53,13 @@ target_sources(Plasma PRIVATE
@@ -23,82 +81,8 @@ diff --git a/src/plasma/CMakeLists.txt b/src/plasma/CMakeLists.txt
      KF6::ConfigGui
      KF6::ColorScheme
      KF6::ConfigQml
-diff --git a/src/plasmaquick/CMakeLists.txt b/src/plasmaquick/CMakeLists.txt
---- a/src/plasmaquick/CMakeLists.txt
-+++ b/src/plasmaquick/CMakeLists.txt
-@@ -66,12 +66,14 @@ target_sources(PlasmaQuick PRIVATE
-     plasmoid/wallpaperitem.h
- )
- 
-+if (WITH_WAYLAND)
- qt_generate_wayland_protocol_client_sources(PlasmaQuick
-     PRIVATE_CODE
-     FILES
-         "${PLASMA_WAYLAND_PROTOCOLS_DIR}/plasma-shell.xml"
-         "${Wayland_DATADIR}/wayland.xml"
- )
-+endif()
- 
- ecm_qt_declare_logging_category(PlasmaQuick
-     HEADER debug_p.h
-@@ -106,8 +108,6 @@ target_link_libraries(PlasmaQuick
-     PRIVATE
-         Qt6::Svg
-         Qt6::GuiPrivate
--        Qt6::WaylandClient
--        Wayland::Client
-         KF6::ConfigGui
-         KF6::ConfigQml
-         KF6::I18n
-diff --git a/src/declarativeimports/core/CMakeLists.txt b/src/declarativeimports/core/CMakeLists.txt
---- a/src/declarativeimports/core/CMakeLists.txt
-+++ b/src/declarativeimports/core/CMakeLists.txt
-@@ -39,7 +39,6 @@ target_link_libraries(corebindingsplugin PRIVATE
-         KF6::I18nQml
-         Plasma::Plasma
-         Plasma::PlasmaQuick
--        Wayland::Client
- )
- 
- if(HAVE_X11)
-diff --git a/src/plasma/private/blureffectwatcher_p.h b/src/plasma/private/blureffectwatcher_p.h
---- a/src/plasma/private/blureffectwatcher_p.h
-+++ b/src/plasma/private/blureffectwatcher_p.h
-@@ -12,7 +12,9 @@
- 
- #include <QAbstractNativeEventFilter>
- 
-+#if HAVE_X11
- #include <xcb/xcb.h>
-+#endif
- 
- #include <config-plasma.h>
- 
-@@ -30,20 +32,20 @@ public:
-     bool isEffectActive() const;
- 
- protected:
--#if HAVE_X11
-     bool nativeEventFilter(const QByteArray &eventType, void *message, qintptr *) override;
--#endif
- 
- Q_SIGNALS:
-     void effectChanged(bool on);
- 
- private:
- #if HAVE_X11
--    bool fetchEffectActive() const;
-     xcb_atom_t m_property;
-     QNativeInterface::QX11Application *m_x11Interface = nullptr;
- #endif
-+    bool fetchEffectActive() const;
-+#ifndef Q_OS_WIN
-     std::unique_ptr<BackgroundEffectManager> m_backgroundEffectManager;
-+#endif
-     bool m_effectActive = false;
- };
- 
 diff --git a/src/plasma/private/blureffectwatcher.cpp b/src/plasma/private/blureffectwatcher.cpp
+index 1af00a9..9982687 100644
 --- a/src/plasma/private/blureffectwatcher.cpp
 +++ b/src/plasma/private/blureffectwatcher.cpp
 @@ -6,7 +6,9 @@
@@ -197,7 +181,46 @@ diff --git a/src/plasma/private/blureffectwatcher.cpp b/src/plasma/private/blure
  
  bool BlurEffectWatcher::isEffectActive() const
  {
+diff --git a/src/plasma/private/blureffectwatcher_p.h b/src/plasma/private/blureffectwatcher_p.h
+index 1ebedd0..300dde1 100644
+--- a/src/plasma/private/blureffectwatcher_p.h
++++ b/src/plasma/private/blureffectwatcher_p.h
+@@ -12,7 +12,9 @@
+ 
+ #include <QAbstractNativeEventFilter>
+ 
++#if HAVE_X11
+ #include <xcb/xcb.h>
++#endif
+ 
+ #include <config-plasma.h>
+ 
+@@ -30,20 +32,20 @@ public:
+     bool isEffectActive() const;
+ 
+ protected:
+-#if HAVE_X11
+     bool nativeEventFilter(const QByteArray &eventType, void *message, qintptr *) override;
+-#endif
+ 
+ Q_SIGNALS:
+     void effectChanged(bool on);
+ 
+ private:
+ #if HAVE_X11
+-    bool fetchEffectActive() const;
+     xcb_atom_t m_property;
+     QNativeInterface::QX11Application *m_x11Interface = nullptr;
+ #endif
++    bool fetchEffectActive() const;
++#ifndef Q_OS_WIN
+     std::unique_ptr<BackgroundEffectManager> m_backgroundEffectManager;
++#endif
+     bool m_effectActive = false;
+ };
+ 
 diff --git a/src/plasma/private/theme_p.cpp b/src/plasma/private/theme_p.cpp
+index 6e0e258..d0539c7 100644
 --- a/src/plasma/private/theme_p.cpp
 +++ b/src/plasma/private/theme_p.cpp
 @@ -17,7 +17,9 @@
@@ -234,7 +257,36 @@ diff --git a/src/plasma/private/theme_p.cpp b/src/plasma/private/theme_p.cpp
      updateKSvgSelectors();
  }
  
+diff --git a/src/plasmaquick/CMakeLists.txt b/src/plasmaquick/CMakeLists.txt
+index 1f1ad31..2bea03f 100644
+--- a/src/plasmaquick/CMakeLists.txt
++++ b/src/plasmaquick/CMakeLists.txt
+@@ -66,12 +66,14 @@ target_sources(PlasmaQuick PRIVATE
+     plasmoid/wallpaperitem.h
+ )
+ 
++if (WITH_WAYLAND)
+ qt_generate_wayland_protocol_client_sources(PlasmaQuick
+     PRIVATE_CODE
+     FILES
+         "${PLASMA_WAYLAND_PROTOCOLS_DIR}/plasma-shell.xml"
+         "${Wayland_DATADIR}/wayland.xml"
+ )
++endif()
+ 
+ ecm_qt_declare_logging_category(PlasmaQuick
+     HEADER debug_p.h
+@@ -106,8 +108,6 @@ target_link_libraries(PlasmaQuick
+     PRIVATE
+         Qt6::Svg
+         Qt6::GuiPrivate
+-        Qt6::WaylandClient
+-        Wayland::Client
+         KF6::ConfigGui
+         KF6::ConfigQml
+         KF6::I18n
 diff --git a/src/plasmaquick/appletpopup.cpp b/src/plasmaquick/appletpopup.cpp
+index d4de2c4..12149db 100644
 --- a/src/plasmaquick/appletpopup.cpp
 +++ b/src/plasmaquick/appletpopup.cpp
 @@ -13,7 +13,9 @@
@@ -263,6 +315,7 @@ diff --git a/src/plasmaquick/appletpopup.cpp b/src/plasmaquick/appletpopup.cpp
      auto edgeForwarder = new EdgeEventForwarder(this);
      edgeForwarder->setMargins(padding());
 diff --git a/src/plasmaquick/dialog.cpp b/src/plasmaquick/dialog.cpp
+index 1fd137d..729325a 100644
 --- a/src/plasmaquick/dialog.cpp
 +++ b/src/plasmaquick/dialog.cpp
 @@ -26,7 +26,9 @@
@@ -331,44 +384,8 @@ diff --git a/src/plasmaquick/dialog.cpp b/src/plasmaquick/dialog.cpp
      QQuickWindow::showEvent(event);
  }
  
-diff --git a/src/plasmaquick/plasmawindow.cpp b/src/plasmaquick/plasmawindow.cpp
---- a/src/plasmaquick/plasmawindow.cpp
-+++ b/src/plasmaquick/plasmawindow.cpp
-@@ -13,7 +13,9 @@
- 
- #include <KWindowEffects>
- #include <KWindowSystem>
-+#ifndef Q_OS_WIN
- #include <KX11Extras>
-+#endif
- 
- #include <Plasma/Theme>
- 
-@@ -144,7 +146,9 @@ void PlasmaWindow::showEvent(QShowEvent *e)
-     // EWMH states that the state is reset every hide
-     // Qt supports external factors setting state before the next show
-     if (KWindowSystem::isPlatformX11()) {
-+#ifndef Q_OS_WIN
-         KX11Extras::setState(winId(), NET::SkipTaskbar | NET::SkipPager | NET::SkipSwitcher);
-+#endif
-     }
-     QQuickWindow::showEvent(e);
- }
-@@ -171,11 +175,13 @@ void PlasmaWindowPrivate::handleFrameChanged()
-                                              theme.backgroundSaturation(),
-                                              mask);
- 
-+#ifndef Q_OS_WIN
-     if (!KWindowSystem::isPlatformX11() || KX11Extras::compositingActive()) {
-         q->setMask(QRegion());
-     } else {
-         q->setMask(mask);
-     }
-+#endif
- }
- 
- void PlasmaWindowPrivate::updateMainItemGeometry()
 diff --git a/src/plasmaquick/plasmashellwaylandintegration.cpp b/src/plasmaquick/plasmashellwaylandintegration.cpp
+index a6e4299..2d61ca2 100644
 --- a/src/plasmaquick/plasmashellwaylandintegration.cpp
 +++ b/src/plasmaquick/plasmashellwaylandintegration.cpp
 @@ -8,13 +8,16 @@
@@ -420,6 +437,7 @@ diff --git a/src/plasmaquick/plasmashellwaylandintegration.cpp b/src/plasmaquick
  
  #include "moc_plasmashellwaylandintegration.cpp"
 diff --git a/src/plasmaquick/plasmashellwaylandintegration.h b/src/plasmaquick/plasmashellwaylandintegration.h
+index 782319e..4a0e952 100644
 --- a/src/plasmaquick/plasmashellwaylandintegration.h
 +++ b/src/plasmaquick/plasmashellwaylandintegration.h
 @@ -11,7 +11,14 @@
@@ -455,47 +473,41 @@ diff --git a/src/plasmaquick/plasmashellwaylandintegration.h b/src/plasmaquick/p
  };
  
  #endif // PLASMASHELLWAYLANDINTEGRATION_P_H
-diff --git a/src/declarativeimports/core/windowthumbnail.cpp b/src/declarativeimports/core/windowthumbnail.cpp
---- a/src/declarativeimports/core/windowthumbnail.cpp
-+++ b/src/declarativeimports/core/windowthumbnail.cpp
-@@ -6,7 +6,9 @@
- #include "windowthumbnail.h"
- // KF5
+diff --git a/src/plasmaquick/plasmawindow.cpp b/src/plasmaquick/plasmawindow.cpp
+index 4aaf548..193f9a9 100644
+--- a/src/plasmaquick/plasmawindow.cpp
++++ b/src/plasmaquick/plasmawindow.cpp
+@@ -13,7 +13,9 @@
+ 
+ #include <KWindowEffects>
  #include <KWindowSystem>
 +#ifndef Q_OS_WIN
  #include <KX11Extras>
 +#endif
- // Qt
- #include <QGuiApplication>
- #include <QIcon>
-@@ -282,6 +284,7 @@ void WindowThumbnail::setWinId(uint32_t winId)
-     if (m_winId == winId) {
-         return;
-     }
-+#ifndef Q_OS_WIN
-     if (KWindowSystem::isPlatformX11() && !KX11Extras::self()->hasWId(winId)) {
-         // invalid Id, don't updated
-         return;
-@@ -290,6 +293,7 @@ void WindowThumbnail::setWinId(uint32_t winId)
-         // don't redirect to yourself
-         return;
-     }
-+#endif
-     stopRedirecting();
-     m_winId = winId;
  
-@@ -395,12 +399,14 @@ bool WindowThumbnail::nativeEventFilter(const QByteArray &eventType, void *messa
- void WindowThumbnail::iconToTexture(WindowTextureProvider *textureProvider)
- {
-     QIcon icon;
+ #include <Plasma/Theme>
+ 
+@@ -144,7 +146,9 @@ void PlasmaWindow::showEvent(QShowEvent *e)
+     // EWMH states that the state is reset every hide
+     // Qt supports external factors setting state before the next show
+     if (KWindowSystem::isPlatformX11()) {
 +#ifndef Q_OS_WIN
-     if (KWindowSystem::isPlatformX11() && KX11Extras::self()->hasWId(m_winId)) {
-         icon = KX11Extras::self()->icon(m_winId, boundingRect().width(), boundingRect().height());
+         KX11Extras::setState(winId(), NET::SkipTaskbar | NET::SkipPager | NET::SkipSwitcher);
++#endif
+     }
+     QQuickWindow::showEvent(e);
+ }
+@@ -171,11 +175,13 @@ void PlasmaWindowPrivate::handleFrameChanged()
+                                              theme.backgroundSaturation(),
+                                              mask);
+ 
++#ifndef Q_OS_WIN
+     if (!KWindowSystem::isPlatformX11() || KX11Extras::compositingActive()) {
+         q->setMask(QRegion());
      } else {
-         // fallback to plasma icon
-         icon = QIcon::fromTheme(QStringLiteral("plasma"));
+         q->setMask(mask);
      }
 +#endif
-     QImage image = icon.pixmap(boundingRect().size().toSize(), window()->devicePixelRatio()).toImage();
-     textureProvider->setTexture(window()->createTextureFromImage(image, QQuickWindow::TextureCanUseAtlas));
  }
+ 
+ void PlasmaWindowPrivate::updateMainItemGeometry()

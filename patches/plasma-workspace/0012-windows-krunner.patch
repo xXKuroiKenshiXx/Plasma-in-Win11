@@ -1,0 +1,118 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 81ebdff..650b47d 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -443,9 +443,7 @@ add_subdirectory(components)
+ add_subdirectory(shell)
+ # add_subdirectory(freespacenotifier)  # deferred: enabled in later M3 stages
+ # add_subdirectory(klipper)  # X11/Wayland clipboard daemon, skipped on Windows
+-if(NOT WIN32) # LayerShellQt/X11-only window; not needed by plasmashell on Windows
+-    add_subdirectory(krunner)
+-endif()
++add_subdirectory(krunner)
+ if(WITH_X11)
+     # add_subdirectory(ksmserver)  # X11 session manager, skipped on Windows
+ endif()
+diff --git a/krunner/CMakeLists.txt b/krunner/CMakeLists.txt
+index 74f1e33..7f14e54 100644
+--- a/krunner/CMakeLists.txt
++++ b/krunner/CMakeLists.txt
+@@ -30,6 +30,10 @@ target_link_libraries(krunner PRIVATE
+     PW::KWorkspace
+ )
+ target_compile_definitions(krunner PRIVATE -DPROJECT_VERSION="${PROJECT_VERSION}")
++if(WIN32)
++    # compile shim for Wayland-only LayerShellQt (dead code on Windows)
++    target_include_directories(krunner PRIVATE "${CMAKE_SOURCE_DIR}/shell/windows-compat")
++endif()
+ 
+ install(TARGETS krunner ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+ install(FILES ${krunner_dbusAppXML} DESTINATION ${KDE_INSTALL_DBUSINTERFACEDIR} )
+diff --git a/krunner/view.cpp b/krunner/view.cpp
+index 19cc8bb..7385db3 100644
+--- a/krunner/view.cpp
++++ b/krunner/view.cpp
+@@ -23,7 +23,9 @@
+ #include <KService>
+ #include <KWindowEffects>
+ #include <KWindowSystem>
++#ifndef Q_OS_WIN
+ #include <KX11Extras>
++#endif
+ 
+ #include <LayerShellQt/Window>
+ #include <algorithm>
+@@ -153,14 +155,18 @@ void View::loadConfig()
+ 
+ void View::showEvent(QShowEvent *event)
+ {
++#ifndef Q_OS_WIN
+     if (KWindowSystem::isPlatformX11()) {
+         KX11Extras::setOnAllDesktops(winId(), true);
+     }
++#endif
+     QQuickWindow::showEvent(event);
+     requestActivate();
++#ifndef Q_OS_WIN
+     if (KWindowSystem::isPlatformX11()) {
+         KX11Extras::forceActiveWindow(winId());
+     }
++#endif
+ }
+ 
+ void View::positionOnScreen()
+@@ -176,7 +182,8 @@ void View::positionOnScreen()
+                 return screen->name() == activeOutputName;
+             });
+         }
+-    } else if (KWindowSystem::isPlatformX11()) {
++    } else {
++        // X11 and Windows: the screen under the mouse cursor
+         screenIt = std::ranges::find_if(screens, [](QScreen *screen) {
+             return screen->geometry().contains(QCursor::pos(screen));
+         });
+@@ -198,6 +205,7 @@ void View::positionOnScreen()
+             layerWindow->setWantsToBeOnActiveScreen(true);
+         }
+     } else if (KWindowSystem::isPlatformX11()) {
++#ifndef Q_OS_WIN
+         m_x11Positioner->setAnchors(Qt::TopEdge);
+         m_x11Positioner->setMargins(margins());
+         if (m_floating) {
+@@ -206,15 +214,24 @@ void View::positionOnScreen()
+             KX11Extras::setOnAllDesktops(winId(), true);
+         }
+         KX11Extras::setState(winId(), NET::SkipTaskbar | NET::SkipPager);
++#endif
+     }
++#ifdef Q_OS_WIN
++    // Windows: top-centre of the chosen screen, like KRunner's top anchor
++    const QRect avail = shownOnScreen->availableGeometry();
++    setPosition(avail.x() + (avail.width() - width()) / 2, avail.y() + margins().top());
++    setFlag(Qt::Tool, true); // keep it off the taskbar
++#endif
+ }
+ 
+ void View::toggleDisplay()
+ {
++#ifndef Q_OS_WIN
+     if (isVisible() && !QGuiApplication::focusWindow() && KWindowSystem::isPlatformX11()) {
+         KX11Extras::forceActiveWindow(winId());
+         return;
+     }
++#endif
+     if (isVisible()) {
+         setVisible(false);
+     } else {
+diff --git a/shell/windows-compat/LayerShellQt/Window b/shell/windows-compat/LayerShellQt/Window
+index e488888..03537d6 100644
+--- a/shell/windows-compat/LayerShellQt/Window
++++ b/shell/windows-compat/LayerShellQt/Window
+@@ -66,6 +66,7 @@ public:
+     void setCloseOnDismissed(bool) {}
+     void setActivateOnShow(bool) {}
+     void setScreen(QScreen *) {}
++    void setWantsToBeOnActiveScreen(bool) {}
+ };
+ }
+ 

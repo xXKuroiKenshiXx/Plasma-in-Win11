@@ -1,0 +1,27 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index ad8f0a5..1ce95ae 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -111,7 +111,9 @@ set_package_properties(Qt6Quick3D PROPERTIES
+     TYPE RUNTIME
+ )
+ 
+-find_package(Corrosion REQUIRED)
++# Corrosion (Rust) only builds the Kameleon QMK keyboard helper; optional so
++# the widgets build without a Rust toolchain (Windows)
++find_package(Corrosion)
+ 
+ add_definitions(
+     -DQT_DEPRECATED_WARNINGS
+diff --git a/kdeds/kameleon/CMakeLists.txt b/kdeds/kameleon/CMakeLists.txt
+index 0af95d3..21833b6 100644
+--- a/kdeds/kameleon/CMakeLists.txt
++++ b/kdeds/kameleon/CMakeLists.txt
+@@ -52,6 +52,6 @@ ecm_qt_declare_logging_category(kameleonhelper
+                   )
+ 
+ # FreeBSD is missing dependencies to CI.
+-if(NOT CMAKE_SYSTEM_NAME MATCHES FreeBSD)
++if(NOT CMAKE_SYSTEM_NAME MATCHES FreeBSD AND Corrosion_FOUND)
+     add_subdirectory(qmk/kameleon-qmk-helper)
+ endif()

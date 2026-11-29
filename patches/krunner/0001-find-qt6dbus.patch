@@ -1,7 +1,7 @@
-diff --git "a/CMakeLists.txt" "b/CMakeLists.txt"
+diff --git a/CMakeLists.txt b/CMakeLists.txt
 index 7e15c35..520c806 100644
---- "a/CMakeLists.txt"
-+++ "b/CMakeLists.txt"
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
 @@ -44,6 +44,7 @@ ecm_setup_version(PROJECT
  set(REQUIRED_QT_VERSION 6.9.0)
  

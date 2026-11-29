@@ -1,7 +1,8 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2c21df5..9b06b61 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -51,6 +51,9 @@
+@@ -51,6 +51,9 @@ if (KWINDOWSYSTEM_QML)
      find_package(Qt6Qml ${REQUIRED_QT_VERSION} CONFIG REQUIRED)
  endif()
  
@@ -10,8 +11,9 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 +option(KWINDOWSYSTEM_WINDOWS "Build Windows support" ${WIN32})
  option(KWINDOWSYSTEM_X11 "Build X11 support" ON)
  option(KWINDOWSYSTEM_WAYLAND "Build Wayland support" ON)
-
+ 
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index af2e87c..d810a64 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
 @@ -80,6 +80,14 @@ if (KWINDOWSYSTEM_WAYLAND)
@@ -55,6 +57,7 @@ diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
          ${KDE_INSTALL_INCLUDEDIR_KF}/KWindowSystem/private
      COMPONENT
 diff --git a/src/kwindowinfo.cpp b/src/kwindowinfo.cpp
+index fb89fc3..73040b2 100644
 --- a/src/kwindowinfo.cpp
 +++ b/src/kwindowinfo.cpp
 @@ -7,11 +7,15 @@
@@ -854,6 +857,7 @@ diff --git a/src/kwindowinfo.cpp b/src/kwindowinfo.cpp
 +#endif
  }
 diff --git a/src/kwindowsystem.cpp b/src/kwindowsystem.cpp
+index cbc4bb8..bccf8de 100644
 --- a/src/kwindowsystem.cpp
 +++ b/src/kwindowsystem.cpp
 @@ -144,6 +144,9 @@ static inline KWindowSystem::Platform initPlatform()
@@ -879,6 +883,7 @@ diff --git a/src/kwindowsystem.cpp b/src/kwindowsystem.cpp
  {
      // clang-format off
 diff --git a/src/kwindowsystem.h b/src/kwindowsystem.h
+index fcc5021..43fe5e4 100644
 --- a/src/kwindowsystem.h
 +++ b/src/kwindowsystem.h
 @@ -165,6 +165,7 @@ public:
@@ -904,6 +909,7 @@ diff --git a/src/kwindowsystem.h b/src/kwindowsystem.h
       * Sets the \a token that will be used when activateWindow is called next
       *
 diff --git a/src/kwindowsystemplugininterface.cpp b/src/kwindowsystemplugininterface.cpp
+index 39aeaf2..6d63af3 100644
 --- a/src/kwindowsystemplugininterface.cpp
 +++ b/src/kwindowsystemplugininterface.cpp
 @@ -35,4 +35,9 @@ KWindowShadowTilePrivate *KWindowSystemPluginInterface::createWindowShadowTile()
@@ -917,6 +923,7 @@ diff --git a/src/kwindowsystemplugininterface.cpp b/src/kwindowsystemplugininter
 +
  #include "moc_kwindowsystemplugininterface_p.cpp"
 diff --git a/src/kwindowsystemplugininterface_p.h b/src/kwindowsystemplugininterface_p.h
+index c2d583f..899d4e4 100644
 --- a/src/kwindowsystemplugininterface_p.h
 +++ b/src/kwindowsystemplugininterface_p.h
 @@ -14,6 +14,7 @@ class KWindowEffectsPrivate;
@@ -1127,6 +1134,7 @@ index 0000000..ab26a85
 +
 +#endif
 diff --git a/src/platforms/CMakeLists.txt b/src/platforms/CMakeLists.txt
+index 75b2809..e65b9ca 100644
 --- a/src/platforms/CMakeLists.txt
 +++ b/src/platforms/CMakeLists.txt
 @@ -4,3 +4,6 @@ endif()
@@ -1234,7 +1242,7 @@ index 0000000..e84ca4a
 +#endif
 diff --git a/src/platforms/windows/windoweffects.cpp b/src/platforms/windows/windoweffects.cpp
 new file mode 100644
-index 0000000..48c22f0
+index 0000000..971ab8b
 --- /dev/null
 +++ b/src/platforms/windows/windoweffects.cpp
 @@ -0,0 +1,162 @@
@@ -1445,7 +1453,7 @@ index 0000000..34bbe5c
 +}
 diff --git a/src/platforms/windows/windowslist.cpp b/src/platforms/windows/windowslist.cpp
 new file mode 100644
-index 0000000..1c8b49f
+index 0000000..a061e2c
 --- /dev/null
 +++ b/src/platforms/windows/windowslist.cpp
 @@ -0,0 +1,208 @@
@@ -1897,6 +1905,7 @@ index 0000000..77c6f2c
 +
 +#endif
 diff --git a/src/pluginwrapper.cpp b/src/pluginwrapper.cpp
+index 87e7cb8..a7fbf1b 100644
 --- a/src/pluginwrapper.cpp
 +++ b/src/pluginwrapper.cpp
 @@ -144,6 +144,14 @@ KWindowShadowPrivate *KWindowSystemPluginWrapper::createWindowShadow() const
@@ -1915,6 +1924,7 @@ diff --git a/src/pluginwrapper.cpp b/src/pluginwrapper.cpp
  {
      KWindowShadowTilePrivate *p = nullptr;
 diff --git a/src/pluginwrapper_p.h b/src/pluginwrapper_p.h
+index ce365ab..289ed47 100644
 --- a/src/pluginwrapper_p.h
 +++ b/src/pluginwrapper_p.h
 @@ -14,6 +14,7 @@ class KWindowShadowPrivate;

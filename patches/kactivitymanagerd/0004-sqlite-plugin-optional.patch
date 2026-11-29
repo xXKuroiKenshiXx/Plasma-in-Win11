@@ -1,4 +1,5 @@
 diff --git a/src/service/plugins/CMakeLists.txt b/src/service/plugins/CMakeLists.txt
+index 9dd529c..0e1a656 100644
 --- a/src/service/plugins/CMakeLists.txt
 +++ b/src/service/plugins/CMakeLists.txt
 @@ -4,7 +4,11 @@ function(kamd_add_plugin plugin_name)

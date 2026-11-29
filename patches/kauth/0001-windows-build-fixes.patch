@@ -1,7 +1,7 @@
-diff --git "a/src/ConfigureChecks.cmake" "b/src/ConfigureChecks.cmake"
+diff --git a/src/ConfigureChecks.cmake b/src/ConfigureChecks.cmake
 index 1f462c2..5e578cb 100644
---- "a/src/ConfigureChecks.cmake"
-+++ "b/src/ConfigureChecks.cmake"
+--- a/src/ConfigureChecks.cmake
++++ b/src/ConfigureChecks.cmake
 @@ -157,6 +157,7 @@ set(KAUTH_HELPER_BACKEND_NAME ${KAUTH_HELPER_BACKEND} CACHE STRING "Specifies th
  
  # Add the correct libraries/files depending on the backend

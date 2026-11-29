@@ -1,0 +1,50 @@
+diff --git a/applets/weather/ions/noaa/ion_noaa.h b/applets/weather/ions/noaa/ion_noaa.h
+index 493ddc7..33655f8 100644
+--- a/applets/weather/ions/noaa/ion_noaa.h
++++ b/applets/weather/ions/noaa/ion_noaa.h
+@@ -9,6 +9,7 @@
+ 
+ #pragma once
+ 
++#include <limits>
+ #include "ion.h"
+ 
+ #include <KUnitConversion/Converter>
+@@ -39,16 +40,16 @@ public:
+     struct Observation {
+         QDateTime timestamp;
+         QString weather;
+-        float temperature_F = qQNaN();
+-        float humidity = qQNaN();
+-        float windDirection = qQNaN();
+-        float windSpeed = qQNaN();
+-        float windGust = qQNaN();
+-        float pressure = qQNaN();
+-        float dewpoint_F = qQNaN();
+-        float heatindex_F = qQNaN();
+-        float windchill_F = qQNaN();
+-        float visibility = qQNaN();
++        float temperature_F = std::numeric_limits<float>::quiet_NaN();
++        float humidity = std::numeric_limits<float>::quiet_NaN();
++        float windDirection = std::numeric_limits<float>::quiet_NaN();
++        float windSpeed = std::numeric_limits<float>::quiet_NaN();
++        float windGust = std::numeric_limits<float>::quiet_NaN();
++        float pressure = std::numeric_limits<float>::quiet_NaN();
++        float dewpoint_F = std::numeric_limits<float>::quiet_NaN();
++        float heatindex_F = std::numeric_limits<float>::quiet_NaN();
++        float windchill_F = std::numeric_limits<float>::quiet_NaN();
++        float visibility = std::numeric_limits<float>::quiet_NaN();
+         bool isNight = false;
+     };
+     Observation observation;
+@@ -56,8 +57,8 @@ public:
+     struct Forecast {
+         int day;
+         QString summary;
+-        float low = qQNaN();
+-        float high = qQNaN();
++        float low = std::numeric_limits<float>::quiet_NaN();
++        float high = std::numeric_limits<float>::quiet_NaN();
+         int precipitation = 0;
+         bool isDayTime = true;
+     };

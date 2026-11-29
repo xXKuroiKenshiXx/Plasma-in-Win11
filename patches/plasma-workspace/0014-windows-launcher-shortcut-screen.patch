@@ -1,0 +1,28 @@
+diff --git a/shell/shellcorona.cpp b/shell/shellcorona.cpp
+index b4fe329..475100c 100644
+--- a/shell/shellcorona.cpp
++++ b/shell/shellcorona.cpp
+@@ -14,6 +14,7 @@
+ #include <config-workspace.h>
+ 
+ #include <QApplication>
++#include <QCursor>
+ #include <QDBusConnection>
+ #include <QDebug>
+ #include <QJsonDocument>
+@@ -3019,6 +3020,15 @@ void ShellCorona::configurationChanged(const QString &path)
+ 
+ void ShellCorona::activateLauncherMenu()
+ {
++#ifdef Q_OS_WIN
++    // No KWin to ask for the active output: use the screen under the cursor
++    if (QScreen *screen = QGuiApplication::screenAt(QCursor::pos())) {
++        activateLauncherMenu(screen->name());
++    } else {
++        activateLauncherMenu(QString());
++    }
++    return;
++#endif
+     auto message = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/KWin"_s, u"org.kde.KWin"_s, u"activeOutputName"_s);
+     auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message));
+     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {

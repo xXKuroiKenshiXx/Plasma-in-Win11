@@ -1,0 +1,131 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2660c86..4a98d7b 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -38,8 +38,10 @@ include(KDEClangFormat)
+ include(KDEGitCommitHooks)
+ include(ECMDeprecationSettings)
+ 
++if(NOT WIN32) # Windows: no display server protocols, only the platform theme
+ find_package(Wayland 1.9 REQUIRED Client)
+ find_package(PlasmaWaylandProtocols 1.6.0 CONFIG REQUIRED)
++endif()
+ 
+ option(BUILD_QT5 "Build for Qt5" ON)
+ option(BUILD_QT6 "Build for Qt6" ON)
+@@ -57,7 +59,7 @@ find_package(XCB COMPONENTS XCB)
+ set_package_properties(XCB PROPERTIES
+     DESCRIPTION "X protocol C-language Binding"
+     URL "https://xcb.freedesktop.org"
+-    TYPE REQUIRED
++    TYPE OPTIONAL
+     PURPOSE "Required to pass style properties to native Windows on X11 Platform"
+ )
+ 
+diff --git a/qt6/CMakeLists.txt b/qt6/CMakeLists.txt
+index 5083755..bcffed2 100644
+--- a/qt6/CMakeLists.txt
++++ b/qt6/CMakeLists.txt
+@@ -3,7 +3,10 @@ set(QT_MAJOR_VERSION 6)
+ include(KDEInstallDirs6)
+ include(KDECMakeSettings)
+ 
+-find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED Widgets DBus QuickControls2 WaylandClient)
++find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED Widgets DBus QuickControls2)
++if(NOT WIN32)
++    find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED WaylandClient)
++endif()
+ 
+ if (Qt6Gui_VERSION VERSION_GREATER_EQUAL "6.10.0")
+     find_package(Qt6GuiPrivate ${REQUIRED_QT_VERSION} REQUIRED NO_MODULE)
+diff --git a/qt6/src/platformtheme/CMakeLists.txt b/qt6/src/platformtheme/CMakeLists.txt
+index f26d50e..0561463 100644
+--- a/qt6/src/platformtheme/CMakeLists.txt
++++ b/qt6/src/platformtheme/CMakeLists.txt
+@@ -1,7 +1,7 @@
+ find_package(X11)
+ set_package_properties(X11 PROPERTIES DESCRIPTION "Required for updating the Cursor theme on X11"
+                         URL "https://www.x.org"
+-                        TYPE REQUIRED
++                        TYPE OPTIONAL
+                         )
+ set(HAVE_X11 ${X11_FOUND})
+ if(HAVE_X11)
+@@ -20,8 +20,6 @@ set(platformtheme_SRCS
+     kdeplatformfiledialogbase.cpp
+     kdeplatformmessagedialoghelper.cpp kdeplatformmessagedialoghelper.h
+     kdeplatformsystemtrayicon.cpp kdeplatformsystemtrayicon.h
+-    kwaylandintegration.cpp kwaylandintegration.h
+-    x11integration.cpp x11integration.h
+     main.cpp
+     qxdgdesktopportalfiledialog.cpp
+     qtquickrenderersettings.cpp
+@@ -38,11 +36,15 @@ add_library(KDEPlasmaPlatformTheme6 MODULE)
+ # TODO KF6 Port D-Bus menu support
+ target_compile_definitions(KDEPlasmaPlatformTheme6 PRIVATE -DKF6_TODO_DBUS_MENUBAR)
+ 
++if(NOT WIN32)
++target_sources(KDEPlasmaPlatformTheme6 PRIVATE kwaylandintegration.cpp kwaylandintegration.h x11integration.cpp x11integration.h)
+ qt6_generate_wayland_protocol_client_sources(KDEPlasmaPlatformTheme6
+     PRIVATE_CODE
+     FILES
+         ${PLASMA_WAYLAND_PROTOCOLS_DIR}/server-decoration-palette.xml
+ )
++target_link_libraries(KDEPlasmaPlatformTheme6 PRIVATE XCB::XCB Qt6::WaylandClient Wayland::Client)
++endif()
+ 
+ target_sources(KDEPlasmaPlatformTheme6 PRIVATE ${platformtheme_SRCS})
+ 
+@@ -64,10 +66,7 @@ target_link_libraries(KDEPlasmaPlatformTheme6
+         KF6::Notifications
+         KF6::WindowSystem
+         KF6::GuiAddons
+-        XCB::XCB
+-        Qt6::WaylandClient
+         Qt6::GuiPrivate
+-        Wayland::Client
+ )
+ 
+ target_link_libraries(KDEPlasmaPlatformTheme6 PRIVATE KF6::ColorScheme)
+diff --git a/qt6/src/platformtheme/kdeplatformtheme.cpp b/qt6/src/platformtheme/kdeplatformtheme.cpp
+index 12b7de2..b842c86 100644
+--- a/qt6/src/platformtheme/kdeplatformtheme.cpp
++++ b/qt6/src/platformtheme/kdeplatformtheme.cpp
+@@ -16,8 +16,10 @@
+ #include "kfontsettingsdata.h"
+ #include "khintssettings.h"
+ #include "kiodelegate.h"
++#ifndef Q_OS_WIN
+ #include "kwaylandintegration.h"
+ #include "x11integration.h"
++#endif
+ 
+ #include <QApplication>
+ #include <QDBusConnection>
+@@ -52,9 +54,11 @@ KdePlatformTheme::KdePlatformTheme()
+     loadSettings();
+ 
+     // explicitly not KWindowSystem::isPlatformWayland to not include the kwin process
++#ifndef Q_OS_WIN
+     if (QGuiApplication::platformName() == QLatin1String("wayland")) {
+         m_kwaylandIntegration.reset(new KWaylandIntegration(this));
+     }
++#endif
+ 
+ #if HAVE_X11
+     if (KWindowSystem::isPlatformX11()) {
+diff --git a/qt6/src/platformtheme/kdeplatformtheme.h b/qt6/src/platformtheme/kdeplatformtheme.h
+index e4d8b6b..894e886 100644
+--- a/qt6/src/platformtheme/kdeplatformtheme.h
++++ b/qt6/src/platformtheme/kdeplatformtheme.h
+@@ -62,8 +62,10 @@ private:
+ 
+     KHintsSettings *m_hints = nullptr;
+     KFontSettingsData *m_fontsData = nullptr;
++#ifndef Q_OS_WIN
+     QScopedPointer<KWaylandIntegration> m_kwaylandIntegration;
+     QScopedPointer<X11Integration> m_x11Integration;
++#endif
+ };
+ 
+ #endif // KDEPLATFORMTHEME_H

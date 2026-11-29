@@ -1,19 +1,8 @@
---- a/src/declarativeimports/core/windowthumbnail.h
-+++ b/src/declarativeimports/core/windowthumbnail.h
-@@ -130,7 +130,9 @@
- #ifdef Q_OS_WIN
-     void windowsThumbnailToTexture(WindowTextureProvider *textureProvider);
-     void refreshThumbnail();
-+    QImage captureThumbnail();
-     QTimer *m_refreshTimer = nullptr;
-+    QImage m_cachedThumbnail;
- #endif
-     bool m_xcb = false;
-     bool m_composite = false;
-
+diff --git a/src/declarativeimports/core/windowthumbnail.cpp b/src/declarativeimports/core/windowthumbnail.cpp
+index 4779e98..dc34e07 100644
 --- a/src/declarativeimports/core/windowthumbnail.cpp
 +++ b/src/declarativeimports/core/windowthumbnail.cpp
-@@ -466,43 +466,40 @@
+@@ -466,43 +466,40 @@ void WindowThumbnail::iconToTexture(WindowTextureProvider *textureProvider)
  #ifdef Q_OS_WIN
  void WindowThumbnail::refreshThumbnail()
  {
@@ -67,7 +56,7 @@
      }
      HGDIOBJ oldBmp = SelectObject(memDc, bmp);
      const BOOL printed = PrintWindow(hwnd, memDc, PW_RENDERFULLCONTENT);
-@@ -523,6 +520,17 @@
+@@ -523,6 +520,17 @@ void WindowThumbnail::windowsThumbnailToTexture(WindowTextureProvider *texturePr
      ReleaseDC(hwnd, srcDc);
  
      if (!printed || lines == 0 || img.isNull()) {
@@ -85,18 +74,31 @@
          iconToTexture(textureProvider);
          setThumbnailAvailable(false);
          return;
-@@ -530,10 +538,10 @@
+@@ -530,10 +538,10 @@ void WindowThumbnail::windowsThumbnailToTexture(WindowTextureProvider *texturePr
  
      const qreal dpr = window() ? window()->devicePixelRatio() : 1.0;
      QSize target = boundingRect().size().toSize() * dpr;
 -    if (!target.isEmpty() && target != img.size()) {
 -        img = img.scaled(target, Qt::KeepAspectRatio, Qt::SmoothTransformation);
--    }
--    textureProvider->setTexture(window()->createTextureFromImage(img, QQuickWindow::TextureCanUseAtlas));
 +    if (!target.isEmpty() && target != image.size()) {
 +        image = image.scaled(target, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-+    }
+     }
+-    textureProvider->setTexture(window()->createTextureFromImage(img, QQuickWindow::TextureCanUseAtlas));
 +    textureProvider->setTexture(window()->createTextureFromImage(image, QQuickWindow::TextureCanUseAtlas));
      setThumbnailAvailable(true);
  }
  #endif
+diff --git a/src/declarativeimports/core/windowthumbnail.h b/src/declarativeimports/core/windowthumbnail.h
+index 9a94112..7b93bbe 100644
+--- a/src/declarativeimports/core/windowthumbnail.h
++++ b/src/declarativeimports/core/windowthumbnail.h
+@@ -130,7 +130,9 @@ private:
+ #ifdef Q_OS_WIN
+     void windowsThumbnailToTexture(WindowTextureProvider *textureProvider);
+     void refreshThumbnail();
++    QImage captureThumbnail();
+     QTimer *m_refreshTimer = nullptr;
++    QImage m_cachedThumbnail;
+ #endif
+     bool m_xcb = false;
+     bool m_composite = false;

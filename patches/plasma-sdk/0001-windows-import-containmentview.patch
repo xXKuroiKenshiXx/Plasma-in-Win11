@@ -1,0 +1,15 @@
+diff --git a/plasmoidviewer/view.h b/plasmoidviewer/view.h
+index c77c73d..9255ed1 100644
+--- a/plasmoidviewer/view.h
++++ b/plasmoidviewer/view.h
+@@ -7,7 +7,9 @@
+ #ifndef VIEW_H
+ #define VIEW_H
+ 
+-#include "privateheaders/containmentview.h"
++// the installed header: the private copy lacks PLASMAQUICK_EXPORT, which
++// MSVC needs to import ContainmentView::staticMetaObject from PlasmaQuick.dll
++#include <plasmaquick/containmentview.h>
+ 
+ class ViewerCorona;
+ 

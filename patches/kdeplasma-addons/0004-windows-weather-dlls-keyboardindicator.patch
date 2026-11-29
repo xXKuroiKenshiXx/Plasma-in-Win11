@@ -1,0 +1,45 @@
+diff --git a/applets/CMakeLists.txt b/applets/CMakeLists.txt
+index a8db9ec..1a05cab 100644
+--- a/applets/CMakeLists.txt
++++ b/applets/CMakeLists.txt
+@@ -6,7 +6,11 @@ add_subdirectory(katesessions)
+ add_subdirectory(fuzzy-clock)
+ add_subdirectory(calculator)
+ add_subdirectory(binary-clock)
+-add_subdirectory(keyboardindicator)
++# needs org.kde.plasma.private.keyboardindicator (plasma-workspace) and a
++# KModifierKeyInfo backend, neither of which exists on Windows
++if(NOT WIN32)
++    add_subdirectory(keyboardindicator)
++endif()
+ add_subdirectory(colorpicker)
+ add_subdirectory(comic)
+ add_subdirectory(dict)
+diff --git a/applets/weather/ions/CMakeLists.txt b/applets/weather/ions/CMakeLists.txt
+index 7e79e85..c591290 100644
+--- a/applets/weather/ions/CMakeLists.txt
++++ b/applets/weather/ions/CMakeLists.txt
+@@ -26,7 +26,8 @@ set_target_properties(plasmaweatherion PROPERTIES
+ 
+ generate_export_header(plasmaweatherion)
+ 
+-install(TARGETS plasmaweatherion EXPORT plasmaweatherTargets DESTINATION ${KDE_INSTALL_LIBDIR} INCLUDES DESTINATION include/plasma/weather)
++# default args: the DLL goes to bin (RUNTIME), the import library to lib
++install(TARGETS plasmaweatherion EXPORT plasmaweatherTargets ${KDE_INSTALL_TARGETS_DEFAULT_ARGS} INCLUDES DESTINATION include/plasma/weather)
+ install(FILES
+         ion.h
+         ${CMAKE_CURRENT_BINARY_DIR}/plasmaweatherion_export.h
+diff --git a/applets/weather/weatherdata/CMakeLists.txt b/applets/weather/weatherdata/CMakeLists.txt
+index e4e9fc6..1df9de8 100644
+--- a/applets/weather/weatherdata/CMakeLists.txt
++++ b/applets/weather/weatherdata/CMakeLists.txt
+@@ -39,7 +39,8 @@ set_target_properties(plasmaweatherdata PROPERTIES
+     EXPORT_NAME Weather::Data
+ )
+ 
+-install(TARGETS plasmaweatherdata EXPORT plasmaweatherTargets DESTINATION ${KDE_INSTALL_LIBDIR} INCLUDES DESTINATION include/plasma/weather)
++# default args: the DLL goes to bin (RUNTIME), the import library to lib
++install(TARGETS plasmaweatherdata EXPORT plasmaweatherTargets ${KDE_INSTALL_TARGETS_DEFAULT_ARGS} INCLUDES DESTINATION include/plasma/weather)
+ install(FILES
+         currentday.h
+         lastday.h

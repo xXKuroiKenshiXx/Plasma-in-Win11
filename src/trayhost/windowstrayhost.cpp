@@ -124,7 +124,8 @@ WindowsTrayHost::~WindowsTrayHost()
 
 bool WindowsTrayHost::start()
 {
-    const QString logPath = QStringLiteral("trayhost.log");
+    // next to the session logs, never inside the install folder
+    const QString logPath = qEnvironmentVariable("LOCALAPPDATA") + QStringLiteral("/plasma-win-session/trayhost-events.log");
     s_logFile.setFileName(logPath);
     if (s_logFile.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
         s_log.setDevice(&s_logFile);
@@ -160,6 +161,17 @@ bool WindowsTrayHost::start()
     m_notifyWnd = CreateWindowExW(0, L"TrayNotifyWnd", nullptr, WS_CHILD, 0, 0, 32, 32,
                                   m_trayWnd, nullptr, GetModuleHandleW(nullptr), nullptr);
     logLine(QStringLiteral("TrayNotifyWnd: %1").arg(reinterpret_cast<quintptr>(m_notifyWnd), 0, 16));
+
+    static bool notificationsConnected = false; // start() runs again after Explorer comes and goes
+    if (!notificationsConnected) {
+        notificationsConnected = true;
+    QDBusConnection::sessionBus().connect(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
+                                          QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("ActionInvoked"), this,
+                                          SLOT(onNotificationAction(uint, QString)));
+    QDBusConnection::sessionBus().connect(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
+                                          QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("NotificationClosed"), this,
+                                          SLOT(onNotificationClosed(uint, uint)));
+    }
 
     m_taskbarCreatedMsg = RegisterWindowMessageW(L"TaskbarCreated");
     SendNotifyMessageW(HWND_BROADCAST, m_taskbarCreatedMsg, 0, 0);
@@ -205,6 +217,12 @@ void WindowsTrayHost::stop()
         m_trayWnd = nullptr;
     }
     m_zOrderTimer.stop();
+    // drop the Plasma tray items: Explorer shows these icons again
+    const auto keys = m_bridges.keys();
+    for (quint64 key : keys) {
+        unregisterBridge(key);
+    }
+    m_balloons.clear();
     m_icons.clear();
     m_guidMap.clear();
     if (s_logFile.isOpen()) {
@@ -397,10 +415,13 @@ void WindowsTrayHost::handleTrayMessage(UINT message, const void *nidPtr)
         e.hidden = (nid->dwState & NIS_HIDDEN) != 0;
     }
     if (nid->uFlags & NIF_INFO) {
-        logLine(QStringLiteral("  BALLOON title=[%1] info=[%2] flags=0x%3")
-                    .arg(QString::fromWCharArray(nid->szInfoTitle))
-                    .arg(QString::fromWCharArray(nid->szInfo))
-                    .arg(nid->dwInfoFlags, 0, 16));
+        const QString title = QString::fromWCharArray(nid->szInfoTitle);
+        const QString text = QString::fromWCharArray(nid->szInfo);
+        logLine(QStringLiteral("  BALLOON title=[%1] info=[%2] flags=0x%3").arg(title, text).arg(nid->dwInfoFlags, 0, 16));
+        // an empty balloon text removes the balloon
+        if (!title.isEmpty() || !text.isEmpty()) {
+            showBalloon(primaryKey, e, title, text, nid->dwInfoFlags);
+        }
     }
 
     // keep the SNI bridge in sync
@@ -576,4 +597,114 @@ LRESULT CALLBACK WindowsTrayHost::trayWndProc(HWND hwnd, UINT msg, WPARAM wp, LP
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+// ---- balloon notifications ---------------------------------------------------------
+//
+// Shell_NotifyIcon(NIF_INFO) balloons become org.freedesktop.Notifications
+// notifications, which Plasma shows in its own popups and history. A click
+// on the notification goes back to the app as NIN_BALLOONUSERCLICK, a
+// dismissal or timeout as NIN_BALLOONTIMEOUT, like the Windows tray does.
+
+static QString processName(HWND hwnd)
+{
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) {
+        return {};
+    }
+    wchar_t path[MAX_PATH];
+    DWORD n = MAX_PATH;
+    QString name;
+    if (QueryFullProcessImageNameW(h, 0, path, &n)) {
+        name = QString::fromWCharArray(path, int(n));
+        name = name.mid(name.lastIndexOf(QLatin1Char('\\')) + 1);
+        if (name.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive)) {
+            name.chop(4);
+        }
+    }
+    CloseHandle(h);
+    return name;
+}
+
+void WindowsTrayHost::showBalloon(quint64 key, const IconEntry &e, const QString &title, const QString &text, DWORD infoFlags)
+{
+    const QString process = processName(e.hwnd);
+    QString appName = e.tip.section(QLatin1Char('\n'), 0, 0).trimmed();
+    if (appName.isEmpty()) {
+        appName = process;
+    }
+    QString icon;
+    switch (infoFlags & NIIF_ICON_MASK) {
+    case NIIF_ERROR:
+        icon = QStringLiteral("dialog-error");
+        break;
+    case NIIF_WARNING:
+        icon = QStringLiteral("dialog-warning");
+        break;
+    default:
+        icon = QStringLiteral("dialog-information");
+        break;
+    }
+    QVariantMap hints;
+    if (!process.isEmpty()) {
+        hints.insert(QStringLiteral("x-kde-origin-name"), process);
+    }
+    if (infoFlags & NIIF_NOSOUND) {
+        hints.insert(QStringLiteral("suppress-sound"), true);
+    }
+
+    QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
+                                                      QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
+    msg << appName << uint(0) << icon << (title.isEmpty() ? appName : title) << text.toHtmlEscaped()
+        << QStringList{QStringLiteral("default"), QString()} << hints << int(-1);
+    const QDBusMessage reply = QDBusConnection::sessionBus().call(msg, QDBus::Block, 3000);
+    if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) {
+        logLine(QStringLiteral("  BALLOON -> Notify failed: %1").arg(reply.errorMessage()));
+        return;
+    }
+    const uint id = reply.arguments().constFirst().toUInt();
+    m_balloons.insert(id, key);
+    logLine(QStringLiteral("  BALLOON -> notification %1").arg(id));
+    sendBalloonMessage(key, NIN_BALLOONSHOW);
+}
+
+void WindowsTrayHost::sendBalloonMessage(quint64 key, UINT code)
+{
+    const auto it = m_icons.constFind(key);
+    if (it == m_icons.constEnd() || !it->hwnd || !it->callbackMessage) {
+        return;
+    }
+    // NOTIFYICON_VERSION_4: wParam = anchor point, lParam = (icon id << 16) | code;
+    // older versions: wParam = icon id, lParam = code
+    WPARAM wp = it->uID;
+    LPARAM lp = code;
+    if (it->version >= 4) {
+        POINT pt{};
+        GetCursorPos(&pt);
+        wp = MAKEWPARAM(pt.x, pt.y);
+        lp = MAKELPARAM(code, it->uID);
+    }
+    PostMessageW(it->hwnd, it->callbackMessage, wp, lp);
+}
+
+void WindowsTrayHost::onNotificationAction(uint id, const QString &action)
+{
+    const auto it = m_balloons.constFind(id);
+    if (it == m_balloons.constEnd() || action != QLatin1String("default")) {
+        return;
+    }
+    // the app usually raises a window in response
+    AllowSetForegroundWindow(ASFW_ANY);
+    sendBalloonMessage(it.value(), NIN_BALLOONUSERCLICK);
+}
+
+void WindowsTrayHost::onNotificationClosed(uint id, uint reason)
+{
+    const quint64 key = m_balloons.take(id);
+    // 1 = expired, 2 = dismissed by the user, 3 = closed by a call
+    if (key && (reason == 1 || reason == 2)) {
+        sendBalloonMessage(key, NIN_BALLOONTIMEOUT);
+    }
 }

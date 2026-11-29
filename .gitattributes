@@ -7,4 +7,5 @@
 *.h   text eol=lf
 *.qml text eol=lf
 *.json text eol=lf
-patches/*.patch text eol=lf
+patches/**/*.patch text eol=lf
+*.sh text eol=lf

@@ -1,0 +1,14 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2d27ce8..81ebdff 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -465,6 +465,9 @@ add_subdirectory(applets)
+ add_subdirectory(wallpapers)
+ 
+ # add_subdirectory(kioworkers)  # Windows: KIO workers are a separate porting track
++# desktop:/ is the folder containment's default URL; without this worker the
++# desktop shows "Unknown protocol 'desktop'". It maps to the Windows Desktop.
++add_subdirectory(kioworkers/desktop)
+ # add_subdirectory(ktimezoned)  # deferred: enabled in later M3 stages
+ if(TARGET KF6::NetworkManagerQt)
+     # add_subdirectory(geotimezoned)  # deferred: enabled in later M3 stages

@@ -1,7 +1,7 @@
-diff --git "a/CMakeLists.txt" "b/CMakeLists.txt"
+diff --git a/CMakeLists.txt b/CMakeLists.txt
 index 1818d23..91ce33e 100644
---- "a/CMakeLists.txt"
-+++ "b/CMakeLists.txt"
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
 @@ -65,11 +65,18 @@ find_package(KF6 ${KF6_MIN_VERSION} REQUIRED
  )
  find_package(PlasmaActivities REQUIRED ${PROJECT_DEP_VERSION})

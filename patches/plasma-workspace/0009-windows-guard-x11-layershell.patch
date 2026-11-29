@@ -1,0 +1,342 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 3254f7f..2d27ce8 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -443,12 +443,16 @@ add_subdirectory(components)
+ add_subdirectory(shell)
+ # add_subdirectory(freespacenotifier)  # deferred: enabled in later M3 stages
+ # add_subdirectory(klipper)  # X11/Wayland clipboard daemon, skipped on Windows
+-add_subdirectory(krunner)
++if(NOT WIN32) # LayerShellQt/X11-only window; not needed by plasmashell on Windows
++    add_subdirectory(krunner)
++endif()
+ if(WITH_X11)
+     # add_subdirectory(ksmserver)  # X11 session manager, skipped on Windows
+ endif()
+ # add_subdirectory(logout-greeter)  # X11, skipped on Windows
+-add_subdirectory(ksplash)
++if(NOT WIN32) # LayerShellQt/X11-only window; not needed by plasmashell on Windows
++    add_subdirectory(ksplash)
++endif()
+ add_subdirectory(statusnotifierwatcher)
+ add_subdirectory(startkde)
+ add_subdirectory(themes)
+diff --git a/applets/kicker/dashboardwindow.cpp b/applets/kicker/dashboardwindow.cpp
+index ee8fe9a..61a70cf 100644
+--- a/applets/kicker/dashboardwindow.cpp
++++ b/applets/kicker/dashboardwindow.cpp
+@@ -12,7 +12,9 @@
+ 
+ #include <KWindowEffects>
+ #include <KWindowSystem>
++#ifndef Q_OS_WIN
+ #include <KX11Extras>
++#endif
+ 
+ #include <PlasmaQuick/PlasmaShellWaylandIntegration>
+ 
+@@ -118,7 +120,9 @@ void DashboardWindow::toggle()
+     } else {
+         showFullScreen();
+         if (KWindowSystem::isPlatformX11()) {
++#ifndef Q_OS_WIN
+             KX11Extras::forceActiveWindow(winId());
++#endif
+         }
+     }
+ }
+@@ -130,7 +134,9 @@ bool DashboardWindow::event(QEvent *event)
+ 
+         if (pSEvent->surfaceEventType() == QPlatformSurfaceEvent::SurfaceCreated) {
+             if (KWindowSystem::isPlatformX11()) {
++#ifndef Q_OS_WIN
+                 KX11Extras::setState(winId(), NET::SkipTaskbar | NET::SkipPager | NET::SkipSwitcher);
++#endif
+             }
+         }
+     } else if (event->type() == QEvent::Show) {
+@@ -144,7 +150,9 @@ bool DashboardWindow::event(QEvent *event)
+             m_mainItem->setVisible(false);
+         }
+     } else if (event->type() == QEvent::FocusOut && KWindowSystem::isPlatformX11() && isVisible()) {
++#ifndef Q_OS_WIN
+         KX11Extras::forceActiveWindow(winId());
++#endif
+     }
+ 
+     return QQuickWindow::event(event);
+diff --git a/applets/kicker/windowsystem.cpp b/applets/kicker/windowsystem.cpp
+index a805f4e..04e0f9f 100644
+--- a/applets/kicker/windowsystem.cpp
++++ b/applets/kicker/windowsystem.cpp
+@@ -9,7 +9,9 @@
+ #include <QQuickItem>
+ 
+ #include <KWindowSystem>
++#ifndef Q_OS_WIN
+ #include <KX11Extras>
++#endif
+ 
+ WindowSystem::WindowSystem(QObject *parent)
+     : QObject(parent)
+@@ -32,7 +34,9 @@ void WindowSystem::forceActive(QQuickItem *item)
+ {
+     if (item) {
+         if (auto window = item->window(); KWindowSystem::isPlatformX11() && window) {
++#ifndef Q_OS_WIN
+             KX11Extras::forceActiveWindow(window->winId());
++#endif
+         }
+     }
+ }
+diff --git a/applets/notifications/notificationapplet.cpp b/applets/notifications/notificationapplet.cpp
+index 1dffc64..d4bf3ee 100644
+--- a/applets/notifications/notificationapplet.cpp
++++ b/applets/notifications/notificationapplet.cpp
+@@ -12,7 +12,9 @@
+ #include <QQuickWindow>
+ #include <QScreen>
+ 
++#ifndef Q_OS_WIN
+ #include <KX11Extras>
++#endif
+ 
+ #include <Plasma/Containment>
+ #include <PlasmaQuick/AppletQuickItem>
+@@ -96,7 +98,9 @@ bool NotificationApplet::isPrimaryScreen(const QRect &rect) const
+ void NotificationApplet::forceActivateWindow(QWindow *window)
+ {
+     if (window && window->winId()) {
++#ifndef Q_OS_WIN
+         KX11Extras::forceActiveWindow(window->winId());
++#endif
+     }
+ }
+ 
+diff --git a/applets/notifications/notificationwindow.cpp b/applets/notifications/notificationwindow.cpp
+index 6126577..ced2d4f 100644
+--- a/applets/notifications/notificationwindow.cpp
++++ b/applets/notifications/notificationwindow.cpp
+@@ -6,7 +6,9 @@
+ #include "notificationwindow.h"
+ 
+ #include <KWindowSystem>
++#ifndef Q_OS_WIN
+ #include <KX11Extras>
++#endif
+ #include <PlasmaQuick/PlasmaShellWaylandIntegration>
+ 
+ NotificationWindow::NotificationWindow()
+@@ -16,8 +18,12 @@ NotificationWindow::NotificationWindow()
+     PlasmaShellWaylandIntegration::get(this)->setTakesFocus(false);
+ 
+     if (KWindowSystem::isPlatformX11()) {
++#ifndef Q_OS_WIN
+         KX11Extras::setOnAllDesktops(winId(), true);
++#endif
++#ifndef Q_OS_WIN
+         KX11Extras::setType(winId(), NET::Notification);
++#endif
+     }
+ }
+ 
+@@ -57,7 +63,9 @@ void NotificationWindow::setIsCritical(bool critical)
+     PlasmaShellWaylandIntegration::get(this)->setRole(role);
+ 
+     if (KWindowSystem::isPlatformX11()) {
++#ifndef Q_OS_WIN
+         KX11Extras::setType(winId(), critical ? NET::CriticalNotification : NET::Notification);
++#endif
+     }
+ 
+     Q_EMIT isCriticalChanged();
+diff --git a/shell/CMakeLists.txt b/shell/CMakeLists.txt
+index 74716f8..0ecacf0 100644
+--- a/shell/CMakeLists.txt
++++ b/shell/CMakeLists.txt
+@@ -150,6 +150,10 @@ if (TARGET KF6::UserFeedbackCore)
+ endif()
+ 
+ target_include_directories(plasmashell PRIVATE "${CMAKE_BINARY_DIR}")
++if(WIN32)
++    # compile shim for Wayland-only LayerShellQt (dead code on Windows)
++    target_include_directories(plasmashell PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/windows-compat")
++endif()
+ target_compile_definitions(plasmashell PRIVATE -DPROJECT_VERSION="${PROJECT_VERSION}")
+ 
+ if(HAVE_X11)
+diff --git a/shell/desktopview.cpp b/shell/desktopview.cpp
+index d073a8a..86a7b36 100644
+--- a/shell/desktopview.cpp
++++ b/shell/desktopview.cpp
+@@ -32,7 +32,9 @@
+ #ifndef Q_OS_WIN
+ #include <KWaylandExtras>
+ #endif
++#ifndef Q_OS_WIN
+ #include <KX11Extras>
++#endif
+ #include <klocalizedstring.h>
+ #include <kwindowsystem.h>
+ #include <plasmaactivities/controller.h>
+@@ -61,8 +63,12 @@ DesktopView::DesktopView(Plasma::Corona *corona, QScreen *targetScreen)
+         m_layerWindow->setCloseOnDismissed(false);
+         m_layerWindow->setActivateOnShow(false);
+     } else {
++#ifndef Q_OS_WIN
++        // Windows: the desktop window is kept at the bottom by the Q_OS_WIN
++        // handling below; there is no NET window type to set.
+         KX11Extras::setType(winId(), NET::Desktop);
+         KX11Extras::setState(winId(), NET::KeepBelow);
++#endif
+     }
+ 
+     if (targetScreen) {
+diff --git a/shell/panelview.cpp b/shell/panelview.cpp
+index f11c091..4d4a9ec 100644
+--- a/shell/panelview.cpp
++++ b/shell/panelview.cpp
+@@ -33,7 +33,9 @@
+ #include <QScreen>
+ 
+ #include <KLocalizedString>
++#ifndef Q_OS_WIN
+ #include <KX11Extras>
++#endif
+ #include <kwindowsystem.h>
+ 
+ #include <Plasma/Containment>
+@@ -1552,7 +1554,11 @@ void PanelView::updateMask()
+                                                  mask);
+     }
+ 
++#ifdef Q_OS_WIN
++    if (true) { // DWM always composites
++#else
+     if (!KWindowSystem::isPlatformX11() || KX11Extras::compositingActive()) {
++#endif
+         const QRect bounding = mask.boundingRect();
+         // Always go to screen edge, to preserve fitts law
+         switch (containment()->location()) {
+@@ -1881,7 +1887,9 @@ void PanelView::refreshStatus(Plasma::Types::ItemStatus status)
+         setFlags(flags() | Qt::WindowDoesNotAcceptFocus);
+ #endif
+         if (KWindowSystem::isPlatformX11()) {
++#ifndef Q_OS_WIN
+             KX11Extras::setState(winId(), NET::SkipSwitcher | NET::KeepAbove);
++#endif
+         }
+         if (m_layerWindow) {
+             m_layerWindow->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+@@ -1891,7 +1899,9 @@ void PanelView::refreshStatus(Plasma::Types::ItemStatus status)
+         m_corona->savePreviousWindow();
+         setFlags(flags() & ~Qt::WindowDoesNotAcceptFocus);
+         if (KWindowSystem::isPlatformX11()) {
++#ifndef Q_OS_WIN
+             KX11Extras::forceActiveWindow(winId());
++#endif
+         } else {
+             showTemporarily();
+         }
+@@ -1919,7 +1929,9 @@ void PanelView::refreshStatus(Plasma::Types::ItemStatus status)
+         setFlags(flags() | Qt::WindowDoesNotAcceptFocus);
+ #endif
+         if (KWindowSystem::isPlatformX11()) {
++#ifndef Q_OS_WIN
+             KX11Extras::setState(winId(), NET::SkipSwitcher | NET::KeepAbove);
++#endif
+         }
+         if (m_layerWindow) {
+             m_layerWindow->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+diff --git a/shell/shellcorona.cpp b/shell/shellcorona.cpp
+index b56eb15..b4fe329 100644
+--- a/shell/shellcorona.cpp
++++ b/shell/shellcorona.cpp
+@@ -34,7 +34,9 @@
+ #include <KPackage/PackageLoader>
+ #include <KSycoca>
+ #include <KWindowSystem>
++#ifndef Q_OS_WIN
+ #include <KX11Extras>
++#endif
+ 
+ #include <Plasma/Plasma>
+ #include <Plasma/PluginLoader>
+diff --git a/shell/windows-compat/LayerShellQt/Window b/shell/windows-compat/LayerShellQt/Window
+new file mode 100644
+index 0000000..e488888
+--- /dev/null
++++ b/shell/windows-compat/LayerShellQt/Window
+@@ -0,0 +1,72 @@
++/*
++    SPDX-License-Identifier: LGPL-2.1-or-later
++
++    Windows compile shim for LayerShellQt::Window (plasma-windows).
++
++    plasmashell only touches LayerShellQt inside KWindowSystem::isPlatformWayland()
++    branches, which are never taken on Windows, and keeps a null m_layerWindow
++    pointer otherwise. This header lets that dead code compile without the
++    Wayland-only LayerShellQt library: get() returns nullptr and every setter
++    is a no-op, so nothing changes at runtime.
++*/
++#pragma once
++
++#include <QFlags>
++#include <QMargins>
++#include <QSize>
++#include <QString>
++
++class QScreen;
++class QWindow;
++
++namespace LayerShellQt
++{
++class Window
++{
++public:
++    enum Anchor {
++        AnchorNone = 0,
++        AnchorTop = 1,
++        AnchorBottom = 2,
++        AnchorLeft = 4,
++        AnchorRight = 8,
++    };
++    Q_DECLARE_FLAGS(Anchors, Anchor)
++
++    enum Layer {
++        LayerBackground = 0,
++        LayerBottom = 1,
++        LayerTop = 2,
++        LayerOverlay = 3,
++    };
++
++    enum KeyboardInteractivity {
++        KeyboardInteractivityNone = 0,
++        KeyboardInteractivityExclusive = 1,
++        KeyboardInteractivityOnDemand = 2,
++    };
++
++    static Window *get(QWindow *)
++    {
++        return nullptr;
++    }
++
++    void setAnchors(Anchors) {}
++    void setExclusiveZone(int) {}
++    int exclusionZone() const
++    {
++        return 0;
++    }
++    void setExclusiveEdge(Anchor) {}
++    void setMargins(const QMargins &) {}
++    void setDesiredSize(const QSize &) {}
++    void setKeyboardInteractivity(KeyboardInteractivity) {}
++    void setLayer(Layer) {}
++    void setScope(const QString &) {}
++    void setCloseOnDismissed(bool) {}
++    void setActivateOnShow(bool) {}
++    void setScreen(QScreen *) {}
++};
++}
++
++Q_DECLARE_OPERATORS_FOR_FLAGS(LayerShellQt::Window::Anchors)

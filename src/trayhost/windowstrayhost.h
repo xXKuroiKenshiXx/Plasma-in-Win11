@@ -36,6 +36,11 @@ public:
     int iconCount() const;
     void cleanupDeadIcons();
 
+private Q_SLOTS:
+    // org.freedesktop.Notifications signals for balloons shown in Plasma
+    void onNotificationAction(uint id, const QString &action);
+    void onNotificationClosed(uint id, uint reason);
+
 private:
     struct IconEntry
     {
@@ -55,6 +60,8 @@ private:
     void handleTrayMessage(UINT message, const void *nid);
     void handleNotifyRect(const void *data, DWORD cbData);
     void logIcons();
+    void showBalloon(quint64 key, const IconEntry &e, const QString &title, const QString &text, DWORD infoFlags);
+    void sendBalloonMessage(quint64 key, UINT code);
 
     class Snibridge *registerBridge(quint64 key, const IconEntry &e);
     void unregisterBridge(quint64 key);
@@ -72,4 +79,5 @@ private:
     QHash<QByteArray, quint64> m_guidMap; // GUID bytes -> primary key
     QHash<quint64, class Snibridge *> m_bridges;
     quint64 m_nextBridgeId = 1;
+    QHash<uint, quint64> m_balloons; // notification id -> icon key
 };

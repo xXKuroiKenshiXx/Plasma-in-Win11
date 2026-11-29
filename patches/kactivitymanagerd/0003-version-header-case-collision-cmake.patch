@@ -1,4 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 235379c..3cf030b 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -85,7 +85,7 @@ ecm_set_disabled_deprecation_versions(QT 6.11.0

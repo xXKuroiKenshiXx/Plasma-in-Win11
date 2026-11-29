@@ -1,4 +1,17 @@
+diff --git a/applets/digital-clock/plugin/CMakeLists.txt b/applets/digital-clock/plugin/CMakeLists.txt
+index a110509..194fc5e 100644
+--- a/applets/digital-clock/plugin/CMakeLists.txt
++++ b/applets/digital-clock/plugin/CMakeLists.txt
+@@ -27,6 +27,7 @@ target_sources(digitalclockplugin PRIVATE
+ target_link_libraries(digitalclockplugin
+     PRIVATE
+         Qt::Core
++        Qt::DBus
+         Qt::Qml
+         Qt::Widgets # for QAction...
+         KF6::CoreAddons
 diff --git a/applets/kicker/CMakeLists.txt b/applets/kicker/CMakeLists.txt
+index 17c7db1..51bfcaa 100644
 --- a/applets/kicker/CMakeLists.txt
 +++ b/applets/kicker/CMakeLists.txt
 @@ -58,6 +58,7 @@ endif()
@@ -31,6 +44,7 @@ diff --git a/applets/kicker/CMakeLists.txt b/applets/kicker/CMakeLists.txt
  if (${HAVE_APPSTREAMQT})
  target_link_libraries(kickerplugin PRIVATE AppStreamQt)
 diff --git a/applets/kicker/kastatsfavoritesmodel.h b/applets/kicker/kastatsfavoritesmodel.h
+index bb935cb..271dcbb 100644
 --- a/applets/kicker/kastatsfavoritesmodel.h
 +++ b/applets/kicker/kastatsfavoritesmodel.h
 @@ -32,6 +32,10 @@ class KAStatsFavoritesModel : public PlaceholderModel
@@ -45,6 +59,7 @@ diff --git a/applets/kicker/kastatsfavoritesmodel.h b/applets/kicker/kastatsfavo
      Q_PROPERTY(QStringList favorites READ favorites WRITE setFavorites NOTIFY favoritesChanged)
      Q_PROPERTY(int maxFavorites READ maxFavorites WRITE setMaxFavorites NOTIFY maxFavoritesChanged)
 diff --git a/applets/notifications/CMakeLists.txt b/applets/notifications/CMakeLists.txt
+index d79310f..46ef8c2 100644
 --- a/applets/notifications/CMakeLists.txt
 +++ b/applets/notifications/CMakeLists.txt
 @@ -70,12 +70,15 @@ ecm_target_qml_sources(org.kde.plasma.notifications SOURCES
@@ -72,6 +87,7 @@ diff --git a/applets/notifications/CMakeLists.txt b/applets/notifications/CMakeL
  
  ecm_qt_declare_logging_category(org.kde.plasma.notifications
 diff --git a/applets/systemtray/statusnotifieritemsource.cpp b/applets/systemtray/statusnotifieritemsource.cpp
+index eefedd6..6493136 100644
 --- a/applets/systemtray/statusnotifieritemsource.cpp
 +++ b/applets/systemtray/statusnotifieritemsource.cpp
 @@ -13,7 +13,9 @@
@@ -113,6 +129,7 @@ diff --git a/applets/systemtray/statusnotifieritemsource.cpp b/applets/systemtra
  
  private:
 diff --git a/applets/systemtray/systemtray.cpp b/applets/systemtray/systemtray.cpp
+index 86fa6f9..999472d 100644
 --- a/applets/systemtray/systemtray.cpp
 +++ b/applets/systemtray/systemtray.cpp
 @@ -35,7 +35,9 @@
@@ -174,6 +191,7 @@ diff --git a/applets/systemtray/systemtray.cpp b/applets/systemtray/systemtray.c
  
  void SystemTray::scroll(const QString &service, int delta, const QString &direction)
 diff --git a/applets/systemtray/systemtraymodel.cpp b/applets/systemtray/systemtraymodel.cpp
+index f156a30..8c7ab7d 100644
 --- a/applets/systemtray/systemtraymodel.cpp
 +++ b/applets/systemtray/systemtraymodel.cpp
 @@ -20,7 +20,9 @@
@@ -210,7 +228,35 @@ diff --git a/applets/systemtray/systemtraymodel.cpp b/applets/systemtray/systemt
  
      // Remove it from the model immediately - if things didnt work it will appear on the next update
      // Better the errorneous case is a bit weird than the normal one
+diff --git a/components/dbus/dbustype.h b/components/dbus/dbustype.h
+index 20490ce..2e32ca5 100644
+--- a/components/dbus/dbustype.h
++++ b/components/dbus/dbustype.h
+@@ -43,6 +43,10 @@
+         {                                                                                                                                                      \
+             return QVariant::fromValue(*this);                                                                                                                 \
+         }                                                                                                                                                      \
++        friend bool operator==(const CLASSNAME &a, const CLASSNAME &b)                                                                                        \
++        {                                                                                                                                                      \
++            return a.value == b.value;                                                                                                                         \
++        }                                                                                                                                                      \
+         STORETYPE value;                                                                                                                                       \
+         constexpr static const char *signature = DBUSSIGNATURE;                                                                                                \
+     };
+@@ -89,6 +93,11 @@ public:
+     {
+         return value.variant().toString();
+     }
++    friend bool operator==(const VARIANT &a, const VARIANT &b)
++    {
++        return a.value == b.value;
++    }
++
+     QDBusVariant value;
+     constexpr static const char *signature = "v";
+ };
 diff --git a/devicenotifications/CMakeLists.txt b/devicenotifications/CMakeLists.txt
+index 5f95abe..5caa06b 100644
 --- a/devicenotifications/CMakeLists.txt
 +++ b/devicenotifications/CMakeLists.txt
 @@ -2,16 +2,17 @@ add_definitions(-DTRANSLATION_DOMAIN=\"kded_devicenotifications\")
@@ -234,6 +280,7 @@ diff --git a/devicenotifications/CMakeLists.txt b/devicenotifications/CMakeLists
 -    Wayland::Client
  )
 diff --git a/kcms/krdb/krdb.h b/kcms/krdb/krdb.h
+index de3523f..2edeb74 100644
 --- a/kcms/krdb/krdb.h
 +++ b/kcms/krdb/krdb.h
 @@ -1,12 +1,14 @@
@@ -267,18 +314,8 @@ diff --git a/kcms/krdb/krdb.h b/kcms/krdb/krdb.h
 +{
 +    return 0;
 +}
-diff --git a/wallpapers/image/wallpaperfileitemactionplugin/CMakeLists.txt b/wallpapers/image/wallpaperfileitemactionplugin/CMakeLists.txt
---- a/wallpapers/image/wallpaperfileitemactionplugin/CMakeLists.txt
-+++ b/wallpapers/image/wallpaperfileitemactionplugin/CMakeLists.txt
-@@ -5,6 +5,7 @@ kcoreaddons_add_plugin(wallpaperfileitemaction
-     INSTALL_NAMESPACE "kf6/kfileitemaction")
- 
- target_link_libraries(wallpaperfileitemaction
-+    Qt::DBus
-     KF6::KIOWidgets
-     KF6::I18n
- )
 diff --git a/krunner/CMakeLists.txt b/krunner/CMakeLists.txt
+index 4817ba1..74f1e33 100644
 --- a/krunner/CMakeLists.txt
 +++ b/krunner/CMakeLists.txt
 @@ -28,7 +28,6 @@ target_link_libraries(krunner PRIVATE
@@ -290,6 +327,7 @@ diff --git a/krunner/CMakeLists.txt b/krunner/CMakeLists.txt
  target_compile_definitions(krunner PRIVATE -DPROJECT_VERSION="${PROJECT_VERSION}")
  
 diff --git a/ksplash/ksplashqml/CMakeLists.txt b/ksplash/ksplashqml/CMakeLists.txt
+index 241deb3..66f1187 100644
 --- a/ksplash/ksplashqml/CMakeLists.txt
 +++ b/ksplash/ksplashqml/CMakeLists.txt
 @@ -14,7 +14,6 @@ target_link_libraries(ksplashqml
@@ -300,7 +338,111 @@ diff --git a/ksplash/ksplashqml/CMakeLists.txt b/ksplash/ksplashqml/CMakeLists.t
     )
  
  ecm_qt_declare_logging_category(ksplashqml
+diff --git a/libclock/alignedtimer.cpp b/libclock/alignedtimer.cpp
+index 7fa20cb..1b167f6 100644
+--- a/libclock/alignedtimer.cpp
++++ b/libclock/alignedtimer.cpp
+@@ -1,8 +1,54 @@
+-/*
+-    SPDX-FileCopyrightText: 2023 David Edmundson <davidedmundson@kde.org>
+-    SPDX-License-Identifier: LGPL-2.0-or-later
+-*/
++#if defined(Q_OS_WIN) || defined(_WIN32)
++#include "alignedtimer.h"
++
++#include <QDateTime>
++#include <QTimer>
++
++// Windows: use a QTimer aligned to the interval boundary instead of timerfd.
++
++std::shared_ptr<AlignedTimer> AlignedTimer::getMinuteTimer()
++{
++    static std::weak_ptr<AlignedTimer> s_minuteTimer;
++
++    std::shared_ptr<AlignedTimer> timer = s_minuteTimer.lock();
++    if (!timer) {
++        timer = std::make_shared<AlignedTimer>(std::chrono::minutes(1));
++        s_minuteTimer = timer;
++    }
++    return timer;
++}
++
++std::shared_ptr<AlignedTimer> AlignedTimer::getSecondTimer()
++{
++    static std::weak_ptr<AlignedTimer> s_secondTimer;
+ 
++    std::shared_ptr<AlignedTimer> timer = s_secondTimer.lock();
++    if (!timer) {
++        timer = std::make_shared<AlignedTimer>(std::chrono::seconds(1));
++        s_secondTimer = timer;
++    }
++    return timer;
++}
++
++AlignedTimer::AlignedTimer(std::chrono::seconds interval)
++    : m_interval(interval)
++    , m_timer(new QTimer(this))
++{
++    m_timer->setTimerType(Qt::VeryCoarseTimer);
++    connect(m_timer, &QTimer::timeout, this, &AlignedTimer::timeout);
++    initTimer();
++}
++
++AlignedTimer::~AlignedTimer() = default;
++
++void AlignedTimer::initTimer()
++{
++    const auto now = QDateTime::currentMSecsSinceEpoch();
++    const qint64 intervalMs = static_cast<qint64>(m_interval.count()) * 1000;
++    const qint64 next = (now / intervalMs + 1) * intervalMs;
++    m_timer->start(static_cast<int>(next - now));
++}
++#else
+ #include "alignedtimer.h"
+ 
+ #include <fcntl.h>
+@@ -88,3 +134,5 @@ void AlignedTimer::initTimer()
+         return;
+     }
+ }
++
++#endif // Q_OS_WIN
+diff --git a/libclock/alignedtimer.h b/libclock/alignedtimer.h
+index 462dfb5..90c6553 100644
+--- a/libclock/alignedtimer.h
++++ b/libclock/alignedtimer.h
+@@ -27,7 +27,7 @@ Q_SIGNALS:
+ private:
+     void initTimer();
+     std::chrono::seconds m_interval;
+-#if defined(Q_OS_OPENBSD)
++#if defined(Q_OS_OPENBSD) || defined(Q_OS_WIN)
+      QTimer *m_timer = nullptr;
+ #else
+      int m_timerFd = -1;
+diff --git a/libklookandfeel/CMakeLists.txt b/libklookandfeel/CMakeLists.txt
+index 717c6f3..a23dd72 100644
+--- a/libklookandfeel/CMakeLists.txt
++++ b/libklookandfeel/CMakeLists.txt
+@@ -53,7 +53,6 @@ target_link_libraries(klookandfeel
+         KF6::I18n
+         KF6::IconThemes
+         KF6::KIOGui
+-        krdb
+ )
+ 
+ if (HAVE_X11)
+@@ -65,6 +64,8 @@ if (HAVE_X11)
+ endif ()
+ 
+ target_include_directories(klookandfeel
++    PRIVATE
++        ../kcms/krdb
+     PUBLIC
+         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>"
+     INTERFACE
 diff --git a/libkworkspace/CMakeLists.txt b/libkworkspace/CMakeLists.txt
+index 02d8903..0e707bc 100644
 --- a/libkworkspace/CMakeLists.txt
 +++ b/libkworkspace/CMakeLists.txt
 @@ -44,7 +44,6 @@ target_link_libraries(kworkspace
@@ -327,6 +469,7 @@ diff --git a/libkworkspace/CMakeLists.txt b/libkworkspace/CMakeLists.txt
  install(TARGETS kworkspace EXPORT libkworkspaceLibraryTargets ${KDE_INSTALL_TARGETS_DEFAULT_ARGS} )
  
 diff --git a/libkworkspace/kdisplaymanager.cpp b/libkworkspace/kdisplaymanager.cpp
+index 35702ad..5e4648c 100644
 --- a/libkworkspace/kdisplaymanager.cpp
 +++ b/libkworkspace/kdisplaymanager.cpp
 @@ -1,3 +1,78 @@
@@ -415,6 +558,7 @@ diff --git a/libkworkspace/kdisplaymanager.cpp b/libkworkspace/kdisplaymanager.c
 +
 +#endif // Q_OS_WIN
 diff --git a/libkworkspace/outputorderwatcher.cpp b/libkworkspace/outputorderwatcher.cpp
+index a4f68c6..0928b05 100644
 --- a/libkworkspace/outputorderwatcher.cpp
 +++ b/libkworkspace/outputorderwatcher.cpp
 @@ -20,9 +20,11 @@
@@ -474,27 +618,8 @@ diff --git a/libkworkspace/outputorderwatcher.cpp b/libkworkspace/outputorderwat
  #include "outputorderwatcher.moc"
  
  #include "moc_outputorderwatcher.cpp"
-diff --git a/libklookandfeel/CMakeLists.txt b/libklookandfeel/CMakeLists.txt
---- a/libklookandfeel/CMakeLists.txt
-+++ b/libklookandfeel/CMakeLists.txt
-@@ -53,7 +53,6 @@ target_link_libraries(klookandfeel
-         KF6::I18n
-         KF6::IconThemes
-         KF6::KIOGui
--        krdb
- )
- 
- if (HAVE_X11)
-@@ -65,6 +64,8 @@ if (HAVE_X11)
- endif ()
- 
- target_include_directories(klookandfeel
-+    PRIVATE
-+        ../kcms/krdb
-     PUBLIC
-         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>"
-     INTERFACE
 diff --git a/libnotificationmanager/CMakeLists.txt b/libnotificationmanager/CMakeLists.txt
+index fa08a7f..1db7a20 100644
 --- a/libnotificationmanager/CMakeLists.txt
 +++ b/libnotificationmanager/CMakeLists.txt
 @@ -102,8 +102,7 @@ target_link_libraries(notificationmanager
@@ -508,6 +633,7 @@ diff --git a/libnotificationmanager/CMakeLists.txt b/libnotificationmanager/CMak
      target_link_libraries(notificationmanager PRIVATE PkgConfig::Flatpak)
  endif()
 diff --git a/libnotificationmanager/abstractnotificationsmodel.cpp b/libnotificationmanager/abstractnotificationsmodel.cpp
+index b400c4f..d53324c 100644
 --- a/libnotificationmanager/abstractnotificationsmodel.cpp
 +++ b/libnotificationmanager/abstractnotificationsmodel.cpp
 @@ -20,7 +20,9 @@
@@ -533,6 +659,7 @@ diff --git a/libnotificationmanager/abstractnotificationsmodel.cpp b/libnotifica
          startWithToken({});
      }
 diff --git a/libnotificationmanager/mirroredscreenstracker_p.h b/libnotificationmanager/mirroredscreenstracker_p.h
+index 81a2185..a41524b 100644
 --- a/libnotificationmanager/mirroredscreenstracker_p.h
 +++ b/libnotificationmanager/mirroredscreenstracker_p.h
 @@ -9,7 +9,9 @@
@@ -546,6 +673,7 @@ diff --git a/libnotificationmanager/mirroredscreenstracker_p.h b/libnotification
  namespace NotificationManager
  {
 diff --git a/libnotificationmanager/notifications.cpp b/libnotificationmanager/notifications.cpp
+index e57c027..ae43efd 100644
 --- a/libnotificationmanager/notifications.cpp
 +++ b/libnotificationmanager/notifications.cpp
 @@ -12,7 +12,9 @@
@@ -597,6 +725,7 @@ diff --git a/libnotificationmanager/notifications.cpp b/libnotificationmanager/n
  
  #include "moc_notifications.cpp"
 diff --git a/libnotificationmanager/portal_p.cpp b/libnotificationmanager/portal_p.cpp
+index 3724fe6..c186677 100644
 --- a/libnotificationmanager/portal_p.cpp
 +++ b/libnotificationmanager/portal_p.cpp
 @@ -17,8 +17,10 @@
@@ -637,6 +766,7 @@ diff --git a/libnotificationmanager/portal_p.cpp b/libnotificationmanager/portal
  }
  
 diff --git a/libnotificationmanager/server.cpp b/libnotificationmanager/server.cpp
+index 6549095..118fb28 100644
 --- a/libnotificationmanager/server.cpp
 +++ b/libnotificationmanager/server.cpp
 @@ -13,8 +13,10 @@
@@ -675,6 +805,7 @@ diff --git a/libnotificationmanager/server.cpp b/libnotificationmanager/server.c
          if (behavior & Notifications::Close) {
              Q_EMIT d->CloseNotification(notificationId);
 diff --git a/libnotificationmanager/server_p.cpp b/libnotificationmanager/server_p.cpp
+index 92ace6d..f717559 100644
 --- a/libnotificationmanager/server_p.cpp
 +++ b/libnotificationmanager/server_p.cpp
 @@ -308,7 +308,7 @@ void ServerPrivate::onBroadcastNotification(const QMap<QString, QVariant> &prope
@@ -696,6 +827,7 @@ diff --git a/libnotificationmanager/server_p.cpp b/libnotificationmanager/server
  
          if (it == userIds.constEnd()) {
 diff --git a/libnotificationmanager/utils.cpp b/libnotificationmanager/utils.cpp
+index bd40e4a..a61216a 100644
 --- a/libnotificationmanager/utils.cpp
 +++ b/libnotificationmanager/utils.cpp
 @@ -85,11 +85,12 @@ QString Utils::desktopEntryFromPid(uint pid)
@@ -715,124 +847,8 @@ diff --git a/libnotificationmanager/utils.cpp b/libnotificationmanager/utils.cpp
  #endif
              const auto equalsIdx = line.indexOf('=');
              if (equalsIdx == -1) {
-diff --git a/libclock/alignedtimer.cpp b/libclock/alignedtimer.cpp
---- a/libclock/alignedtimer.cpp
-+++ b/libclock/alignedtimer.cpp
-@@ -1,8 +1,54 @@
--/*
--    SPDX-FileCopyrightText: 2023 David Edmundson <davidedmundson@kde.org>
--    SPDX-License-Identifier: LGPL-2.0-or-later
--*/
-+#if defined(Q_OS_WIN) || defined(_WIN32)
-+#include "alignedtimer.h"
-+
-+#include <QDateTime>
-+#include <QTimer>
-+
-+// Windows: use a QTimer aligned to the interval boundary instead of timerfd.
-+
-+std::shared_ptr<AlignedTimer> AlignedTimer::getMinuteTimer()
-+{
-+    static std::weak_ptr<AlignedTimer> s_minuteTimer;
-+
-+    std::shared_ptr<AlignedTimer> timer = s_minuteTimer.lock();
-+    if (!timer) {
-+        timer = std::make_shared<AlignedTimer>(std::chrono::minutes(1));
-+        s_minuteTimer = timer;
-+    }
-+    return timer;
-+}
-+
-+std::shared_ptr<AlignedTimer> AlignedTimer::getSecondTimer()
-+{
-+    static std::weak_ptr<AlignedTimer> s_secondTimer;
- 
-+    std::shared_ptr<AlignedTimer> timer = s_secondTimer.lock();
-+    if (!timer) {
-+        timer = std::make_shared<AlignedTimer>(std::chrono::seconds(1));
-+        s_secondTimer = timer;
-+    }
-+    return timer;
-+}
-+
-+AlignedTimer::AlignedTimer(std::chrono::seconds interval)
-+    : m_interval(interval)
-+    , m_timer(new QTimer(this))
-+{
-+    m_timer->setTimerType(Qt::VeryCoarseTimer);
-+    connect(m_timer, &QTimer::timeout, this, &AlignedTimer::timeout);
-+    initTimer();
-+}
-+
-+AlignedTimer::~AlignedTimer() = default;
-+
-+void AlignedTimer::initTimer()
-+{
-+    const auto now = QDateTime::currentMSecsSinceEpoch();
-+    const qint64 intervalMs = static_cast<qint64>(m_interval.count()) * 1000;
-+    const qint64 next = (now / intervalMs + 1) * intervalMs;
-+    m_timer->start(static_cast<int>(next - now));
-+}
-+#else
- #include "alignedtimer.h"
- 
- #include <fcntl.h>
-@@ -88,3 +134,5 @@ void AlignedTimer::initTimer()
-         return;
-     }
- }
-+
-+#endif // Q_OS_WIN
-diff --git a/libclock/alignedtimer.h b/libclock/alignedtimer.h
---- a/libclock/alignedtimer.h
-+++ b/libclock/alignedtimer.h
-@@ -27,7 +27,7 @@ Q_SIGNALS:
- private:
-     void initTimer();
-     std::chrono::seconds m_interval;
--#if defined(Q_OS_OPENBSD)
-+#if defined(Q_OS_OPENBSD) || defined(Q_OS_WIN)
-      QTimer *m_timer = nullptr;
- #else
-      int m_timerFd = -1;
-diff --git a/applets/digital-clock/plugin/CMakeLists.txt b/applets/digital-clock/plugin/CMakeLists.txt
---- a/applets/digital-clock/plugin/CMakeLists.txt
-+++ b/applets/digital-clock/plugin/CMakeLists.txt
-@@ -27,6 +27,7 @@ target_sources(digitalclockplugin PRIVATE
- target_link_libraries(digitalclockplugin
-     PRIVATE
-         Qt::Core
-+        Qt::DBus
-         Qt::Qml
-         Qt::Widgets # for QAction...
-         KF6::CoreAddons
-diff --git a/components/dbus/dbustype.h b/components/dbus/dbustype.h
---- a/components/dbus/dbustype.h
-+++ b/components/dbus/dbustype.h
-@@ -43,6 +43,10 @@
-         {                                                                                                                                                      \
-             return QVariant::fromValue(*this);                                                                                                                 \
-         }                                                                                                                                                      \
-+        friend bool operator==(const CLASSNAME &a, const CLASSNAME &b)                                                                                        \
-+        {                                                                                                                                                      \
-+            return a.value == b.value;                                                                                                                         \
-+        }                                                                                                                                                      \
-         STORETYPE value;                                                                                                                                       \
-         constexpr static const char *signature = DBUSSIGNATURE;                                                                                                \
-     };
-@@ -89,6 +93,11 @@ public:
-     {
-         return value.variant().toString();
-     }
-+    friend bool operator==(const VARIANT &a, const VARIANT &b)
-+    {
-+        return a.value == b.value;
-+    }
-+
-     QDBusVariant value;
-     constexpr static const char *signature = "v";
- };
 diff --git a/libtaskmanager/CMakeLists.txt b/libtaskmanager/CMakeLists.txt
+index bba86df..4c284a7 100644
 --- a/libtaskmanager/CMakeLists.txt
 +++ b/libtaskmanager/CMakeLists.txt
 @@ -17,11 +17,7 @@ set(taskmanager_LIB_SRCS
@@ -895,7 +911,34 @@ diff --git a/libtaskmanager/CMakeLists.txt b/libtaskmanager/CMakeLists.txt
      windowtasksmodel.h
      ${CMAKE_CURRENT_BINARY_DIR}/taskmanager_export.h
      DESTINATION ${KDE_INSTALL_INCLUDEDIR}/taskmanager COMPONENT Devel
+diff --git a/libtaskmanager/startuptasksmodel.cpp b/libtaskmanager/startuptasksmodel.cpp
+index cf5ad56..b218f21 100644
+--- a/libtaskmanager/startuptasksmodel.cpp
++++ b/libtaskmanager/startuptasksmodel.cpp
+@@ -9,7 +9,9 @@
+ 
+ #include <config-X11.h>
+ 
++#ifndef Q_OS_WIN
+ #include "waylandstartuptasksmodel.h"
++#endif
+ #if HAVE_X11
+ #include "xstartuptasksmodel.h"
+ #endif
+@@ -53,9 +55,11 @@ StartupTasksModel::Private::~Private()
+ 
+ void StartupTasksModel::Private::initSourceTasksModel()
+ {
++#ifndef Q_OS_WIN
+     if (!sourceTasksModel && KWindowSystem::isPlatformWayland()) {
+         sourceTasksModel = new WaylandStartupTasksModel();
+     }
++#endif
+ 
+ #if HAVE_X11
+     if (!sourceTasksModel && KWindowSystem::isPlatformX11()) {
 diff --git a/libtaskmanager/tasktools.cpp b/libtaskmanager/tasktools.cpp
+index 62680bc..aaddd0d 100644
 --- a/libtaskmanager/tasktools.cpp
 +++ b/libtaskmanager/tasktools.cpp
 @@ -356,11 +356,12 @@ KService::List servicesFromPid(quint32 pid)
@@ -916,6 +959,7 @@ diff --git a/libtaskmanager/tasktools.cpp b/libtaskmanager/tasktools.cpp
              const auto equalsIdx = line.indexOf('=');
              if (equalsIdx == -1) {
 diff --git a/libtaskmanager/virtualdesktopinfo.cpp b/libtaskmanager/virtualdesktopinfo.cpp
+index 2c9800d..02a1f5e 100644
 --- a/libtaskmanager/virtualdesktopinfo.cpp
 +++ b/libtaskmanager/virtualdesktopinfo.cpp
 @@ -9,9 +9,11 @@
@@ -1066,6 +1110,7 @@ diff --git a/libtaskmanager/virtualdesktopinfo.cpp b/libtaskmanager/virtualdeskt
      } else {
          ++d->refCount;
 diff --git a/libtaskmanager/virtualdesktopinfo.h b/libtaskmanager/virtualdesktopinfo.h
+index 2f7720d..95d581e 100644
 --- a/libtaskmanager/virtualdesktopinfo.h
 +++ b/libtaskmanager/virtualdesktopinfo.h
 @@ -161,6 +161,7 @@ private:
@@ -1076,32 +1121,8 @@ diff --git a/libtaskmanager/virtualdesktopinfo.h b/libtaskmanager/virtualdesktop
      static Private *d;
  };
  
-diff --git a/libtaskmanager/startuptasksmodel.cpp b/libtaskmanager/startuptasksmodel.cpp
---- a/libtaskmanager/startuptasksmodel.cpp
-+++ b/libtaskmanager/startuptasksmodel.cpp
-@@ -9,7 +9,9 @@
- 
- #include <config-X11.h>
- 
-+#ifndef Q_OS_WIN
- #include "waylandstartuptasksmodel.h"
-+#endif
- #if HAVE_X11
- #include "xstartuptasksmodel.h"
- #endif
-@@ -53,9 +55,11 @@ StartupTasksModel::Private::~Private()
- 
- void StartupTasksModel::Private::initSourceTasksModel()
- {
-+#ifndef Q_OS_WIN
-     if (!sourceTasksModel && KWindowSystem::isPlatformWayland()) {
-         sourceTasksModel = new WaylandStartupTasksModel();
-     }
-+#endif
- 
- #if HAVE_X11
-     if (!sourceTasksModel && KWindowSystem::isPlatformX11()) {
 diff --git a/libtaskmanager/windowtasksmodel.cpp b/libtaskmanager/windowtasksmodel.cpp
+index 043d054..05e9ca0 100644
 --- a/libtaskmanager/windowtasksmodel.cpp
 +++ b/libtaskmanager/windowtasksmodel.cpp
 @@ -5,10 +5,13 @@
@@ -1131,6 +1152,7 @@ diff --git a/libtaskmanager/windowtasksmodel.cpp b/libtaskmanager/windowtasksmod
  #if HAVE_X11
      if (!sourceTasksModel && KWindowSystem::isPlatformX11()) {
 diff --git a/logout-greeter/CMakeLists.txt b/logout-greeter/CMakeLists.txt
+index 00ac163..6623740 100644
 --- a/logout-greeter/CMakeLists.txt
 +++ b/logout-greeter/CMakeLists.txt
 @@ -21,7 +21,6 @@ target_link_libraries(ksmserver-logout-greeter
@@ -1142,6 +1164,7 @@ diff --git a/logout-greeter/CMakeLists.txt b/logout-greeter/CMakeLists.txt
  
  if(PACKAGEKIT_OFFLINE_UPDATES)
 diff --git a/shell/CMakeLists.txt b/shell/CMakeLists.txt
+index 8042178..ed976d2 100644
 --- a/shell/CMakeLists.txt
 +++ b/shell/CMakeLists.txt
 @@ -90,23 +90,28 @@ target_sources(plasmashell_osd PRIVATE
@@ -1192,21 +1215,8 @@ diff --git a/shell/CMakeLists.txt b/shell/CMakeLists.txt
  )
  target_link_libraries(plasmashell PRIVATE KF6::ConfigQml)
  if (TARGET KF6::UserFeedbackCore)
-diff --git a/shell/panelconfigview.cpp b/shell/panelconfigview.cpp
---- a/shell/panelconfigview.cpp
-+++ b/shell/panelconfigview.cpp
-@@ -33,8 +33,10 @@
- #include <Plasma/PluginLoader>
- #include <PlasmaQuick/Dialog>
- 
-+#ifndef Q_OS_WIN
- #include <KWayland/Client/plasmashell.h>
- #include <KWayland/Client/surface.h>
-+#endif
- 
- #include <chrono>
- 
 diff --git a/shell/autohidescreenedge.cpp b/shell/autohidescreenedge.cpp
+index 21ec8db..6f4531d 100644
 --- a/shell/autohidescreenedge.cpp
 +++ b/shell/autohidescreenedge.cpp
 @@ -10,20 +10,25 @@
@@ -1284,6 +1294,7 @@ diff --git a/shell/autohidescreenedge.cpp b/shell/autohidescreenedge.cpp
  
  #include "autohidescreenedge.moc"
 diff --git a/shell/desktopview.cpp b/shell/desktopview.cpp
+index 2a8cef0..f58998a 100644
 --- a/shell/desktopview.cpp
 +++ b/shell/desktopview.cpp
 @@ -22,8 +22,12 @@
@@ -1348,6 +1359,7 @@ diff --git a/shell/desktopview.cpp b/shell/desktopview.cpp
      m_configView->requestActivate();
  }
 diff --git a/shell/main.cpp b/shell/main.cpp
+index 7f55101..5fa1a42 100644
 --- a/shell/main.cpp
 +++ b/shell/main.cpp
 @@ -16,6 +16,12 @@
@@ -1404,22 +1416,23 @@ diff --git a/shell/main.cpp b/shell/main.cpp
  
      qunsetenv("QT_WAYLAND_DISABLE_FIXED_POSITIONS");
      qputenv("QT_WAYLAND_RECONNECT", "1");
-diff --git a/shell/panelview.cpp b/shell/panelview.cpp
---- a/shell/panelview.cpp
-+++ b/shell/panelview.cpp
-@@ -81,6 +81,11 @@ PanelView::PanelView(ShellCorona *corona, QScreen *targetScreen, QWindow *parent
-     setResizeMode(QuickViewSharedEngine::SizeRootObjectToView);
-     setColor(QColor(Qt::transparent));
-     setFlags(Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
-+#ifdef Q_OS_WIN
-+    // Windows: keep the panel above the full-screen desktop window (Plasma
-+    // owns the desktop; the panel must stay visible above it).
-+    setFlags(flags() | Qt::WindowStaysOnTopHint);
-+#endif
-     updateAdaptiveOpacityEnabled();
+diff --git a/shell/panelconfigview.cpp b/shell/panelconfigview.cpp
+index 52177ba..9c6c5fa 100644
+--- a/shell/panelconfigview.cpp
++++ b/shell/panelconfigview.cpp
+@@ -33,8 +33,10 @@
+ #include <Plasma/PluginLoader>
+ #include <PlasmaQuick/Dialog>
  
-     connect(&m_theme, &Plasma::Theme::themeChanged, this, &PanelView::updateMask);
++#ifndef Q_OS_WIN
+ #include <KWayland/Client/plasmashell.h>
+ #include <KWayland/Client/surface.h>
++#endif
+ 
+ #include <chrono>
+ 
 diff --git a/shell/panelshadows.cpp b/shell/panelshadows.cpp
+index 10a9525..a5d7eda 100644
 --- a/shell/panelshadows.cpp
 +++ b/shell/panelshadows.cpp
 @@ -293,7 +293,14 @@ void PanelShadows::Private::clearShadow(QWindow *window)
@@ -1437,7 +1450,24 @@ diff --git a/shell/panelshadows.cpp b/shell/panelshadows.cpp
  }
  
  #include "moc_panelshadows_p.cpp"
+diff --git a/shell/panelview.cpp b/shell/panelview.cpp
+index e5bf1c7..cdb1e5c 100644
+--- a/shell/panelview.cpp
++++ b/shell/panelview.cpp
+@@ -81,6 +81,11 @@ PanelView::PanelView(ShellCorona *corona, QScreen *targetScreen, QWindow *parent
+     setResizeMode(QuickViewSharedEngine::SizeRootObjectToView);
+     setColor(QColor(Qt::transparent));
+     setFlags(Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
++#ifdef Q_OS_WIN
++    // Windows: keep the panel above the full-screen desktop window (Plasma
++    // owns the desktop; the panel must stay visible above it).
++    setFlags(flags() | Qt::WindowStaysOnTopHint);
++#endif
+     updateAdaptiveOpacityEnabled();
+ 
+     connect(&m_theme, &Plasma::Theme::themeChanged, this, &PanelView::updateMask);
 diff --git a/shell/shellcorona.cpp b/shell/shellcorona.cpp
+index c33387b..0f1a278 100644
 --- a/shell/shellcorona.cpp
 +++ b/shell/shellcorona.cpp
 @@ -44,10 +44,12 @@
@@ -1504,6 +1534,7 @@ diff --git a/shell/shellcorona.cpp b/shell/shellcorona.cpp
  
  ScreenPool *ShellCorona::screenPool() const
 diff --git a/startkde/CMakeLists.txt b/startkde/CMakeLists.txt
+index 0e15eeb..59789b6 100644
 --- a/startkde/CMakeLists.txt
 +++ b/startkde/CMakeLists.txt
 @@ -1,10 +1,10 @@
@@ -1541,7 +1572,34 @@ diff --git a/startkde/CMakeLists.txt b/startkde/CMakeLists.txt
  if (WITH_X11_SESSION)
      install(TARGETS startplasma-x11 ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
  endif()
+diff --git a/startkde/kcminit/main.cpp b/startkde/kcminit/main.cpp
+index fb696ed..f376b60 100644
+--- a/startkde/kcminit/main.cpp
++++ b/startkde/kcminit/main.cpp
+@@ -10,7 +10,9 @@
+ 
+ #include "debug.h"
+ 
++#ifndef Q_OS_WIN
+ #include <unistd.h>
++#endif
+ 
+ #include <KFileUtils>
+ #include <QDBusConnection>
+diff --git a/startkde/session-restore/CMakeLists.txt b/startkde/session-restore/CMakeLists.txt
+index 6949e0d..4bf7c7a 100644
+--- a/startkde/session-restore/CMakeLists.txt
++++ b/startkde/session-restore/CMakeLists.txt
+@@ -14,7 +14,6 @@ target_link_libraries(plasma-fallback-session-save
+     KF6::ConfigCore
+     PW::LibTaskManager
+     Qt6::GuiPrivate
+-    Wayland::Client
+ )
+ 
+ 
 diff --git a/startkde/startplasma.cpp b/startkde/startplasma.cpp
+index cc596c8..8318cf1 100644
 --- a/startkde/startplasma.cpp
 +++ b/startkde/startplasma.cpp
 @@ -16,6 +16,7 @@
@@ -1586,31 +1644,8 @@ diff --git a/startkde/startplasma.cpp b/startkde/startplasma.cpp
              services = allServices(QLatin1String("org.kde.drkonqi-"));
              if (wait_drkonqi_counter.elapsed() >= wait_drkonqi_timeout) {
                  // ask remaining drkonqis to die in a graceful way
-diff --git a/startkde/kcminit/main.cpp b/startkde/kcminit/main.cpp
---- a/startkde/kcminit/main.cpp
-+++ b/startkde/kcminit/main.cpp
-@@ -10,7 +10,9 @@
- 
- #include "debug.h"
- 
-+#ifndef Q_OS_WIN
- #include <unistd.h>
-+#endif
- 
- #include <KFileUtils>
- #include <QDBusConnection>
-diff --git a/startkde/session-restore/CMakeLists.txt b/startkde/session-restore/CMakeLists.txt
---- a/startkde/session-restore/CMakeLists.txt
-+++ b/startkde/session-restore/CMakeLists.txt
-@@ -14,7 +14,6 @@ target_link_libraries(plasma-fallback-session-save
-     KF6::ConfigCore
-     PW::LibTaskManager
-     Qt6::GuiPrivate
--    Wayland::Client
- )
- 
- 
 diff --git a/startkde/waitforname/waiter.cpp b/startkde/waitforname/waiter.cpp
+index 261d6bd..cf05f12 100644
 --- a/startkde/waitforname/waiter.cpp
 +++ b/startkde/waitforname/waiter.cpp
 @@ -11,7 +11,9 @@
@@ -1623,3 +1658,15 @@ diff --git a/startkde/waitforname/waiter.cpp b/startkde/waitforname/waiter.cpp
  
  #include "debug_p.h"
  #include "waiter.h"
+diff --git a/wallpapers/image/wallpaperfileitemactionplugin/CMakeLists.txt b/wallpapers/image/wallpaperfileitemactionplugin/CMakeLists.txt
+index a3821d8..756ea87 100644
+--- a/wallpapers/image/wallpaperfileitemactionplugin/CMakeLists.txt
++++ b/wallpapers/image/wallpaperfileitemactionplugin/CMakeLists.txt
+@@ -5,6 +5,7 @@ kcoreaddons_add_plugin(wallpaperfileitemaction
+     INSTALL_NAMESPACE "kf6/kfileitemaction")
+ 
+ target_link_libraries(wallpaperfileitemaction
++    Qt::DBus
+     KF6::KIOWidgets
+     KF6::I18n
+ )

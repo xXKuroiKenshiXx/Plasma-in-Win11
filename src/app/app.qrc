@@ -1,0 +1,20 @@
+<RCC>
+    <qresource prefix="/qml">
+        <file alias="qmldir">qml/qmldir</file>
+        <file alias="Style.qml">qml/Style.qml</file>
+        <file alias="Main.qml">qml/Main.qml</file>
+        <file alias="LiquidBackground.qml">qml/LiquidBackground.qml</file>
+        <file alias="Intro.qml">qml/Intro.qml</file>
+        <file alias="Setup.qml">qml/Setup.qml</file>
+        <file alias="Dashboard.qml">qml/Dashboard.qml</file>
+        <file alias="GlassCard.qml">qml/GlassCard.qml</file>
+        <file alias="GlassButton.qml">qml/GlassButton.qml</file>
+        <file alias="StatusChip.qml">qml/StatusChip.qml</file>
+        <file alias="MinutesStepper.qml">qml/MinutesStepper.qml</file>
+    </qresource>
+    <qresource prefix="/assets">
+        <file alias="logo.png">../../assets/logo.png</file>
+        <file alias="intro.wav">../../assets/intro.wav</file>
+        <file alias="setup-music.wav">../../assets/setup-music.wav</file>
+    </qresource>
+</RCC>

@@ -1,4 +1,7 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
+index bed131f..7984f85 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
 @@ -1,5 +1,14 @@
  cmake_minimum_required(VERSION 3.29)
  

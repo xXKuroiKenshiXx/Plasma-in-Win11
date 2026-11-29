@@ -1,0 +1,21 @@
+diff --git a/tools/qrcAlias.cpp b/tools/qrcAlias.cpp
+index ea483a0..a4f8990 100644
+--- a/tools/qrcAlias.cpp
++++ b/tools/qrcAlias.cpp
+@@ -66,7 +66,16 @@ static void checkForDuplicates(const QString &fileName)
+     // see if we did have this content already and die
+     static QHash<QByteArray, QString> contentToFileName;
+     if (const auto it = contentToFileName.find(hash); it != contentToFileName.end()) {
++#ifdef Q_OS_WIN
++        // Without Developer Mode, Windows extracts the theme's symlinks as
++        // plain copies, so every link looks like a duplicate. The check is a
++        // repository lint (use a symlink instead of a copy), not a build
++        // requirement, so only warn here.
++        qWarning() << "file" << fileName << "is a duplicate of file" << it.value();
++        return;
++#else
+         qFatal() << "file" << fileName << "is a duplicate of file" << it.value();
++#endif
+     }
+     contentToFileName.insert(hash, fileName);
+ }

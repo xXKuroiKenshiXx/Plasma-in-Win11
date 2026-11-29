@@ -1,0 +1,189 @@
+diff --git a/qt6/src/platformtheme/CMakeLists.txt b/qt6/src/platformtheme/CMakeLists.txt
+index 0561463..8018708 100644
+--- a/qt6/src/platformtheme/CMakeLists.txt
++++ b/qt6/src/platformtheme/CMakeLists.txt
+@@ -21,12 +21,10 @@ set(platformtheme_SRCS
+     kdeplatformmessagedialoghelper.cpp kdeplatformmessagedialoghelper.h
+     kdeplatformsystemtrayicon.cpp kdeplatformsystemtrayicon.h
+     main.cpp
+-    qxdgdesktopportalfiledialog.cpp
+     qtquickrenderersettings.cpp
+     qdbusmenubarwrapper.h
+     kioopenwith.cpp
+     kiodelegate.cpp
+-    kioopenwithxdp.cpp
+ )
+ 
+ qt6_add_dbus_interface(platformtheme_SRCS org.kde.StatusNotifierWatcher.xml statusnotifierwatcher_interface)
+@@ -37,6 +35,7 @@ add_library(KDEPlasmaPlatformTheme6 MODULE)
+ target_compile_definitions(KDEPlasmaPlatformTheme6 PRIVATE -DKF6_TODO_DBUS_MENUBAR)
+ 
+ if(NOT WIN32)
++target_sources(KDEPlasmaPlatformTheme6 PRIVATE qxdgdesktopportalfiledialog.cpp kioopenwithxdp.cpp)
+ target_sources(KDEPlasmaPlatformTheme6 PRIVATE kwaylandintegration.cpp kwaylandintegration.h x11integration.cpp x11integration.h)
+ qt6_generate_wayland_protocol_client_sources(KDEPlasmaPlatformTheme6
+     PRIVATE_CODE
+diff --git a/qt6/src/platformtheme/kdeplatformtheme.cpp b/qt6/src/platformtheme/kdeplatformtheme.cpp
+index b842c86..eedcd20 100644
+--- a/qt6/src/platformtheme/kdeplatformtheme.cpp
++++ b/qt6/src/platformtheme/kdeplatformtheme.cpp
+@@ -35,6 +35,10 @@
+ #include <QtQuickControls2/QQuickStyle>
+ 
+ #include <KConfigGroup>
++#ifdef Q_OS_WIN
++#include <private/qguiapplication_p.h>
++#include <qpa/qplatformintegration.h>
++#endif
+ #include <KIO/Global>
+ #include <KLocalizedString>
+ #include <KStandardGuiItem>
+@@ -43,7 +47,9 @@
+ #include <kiconloader.h>
+ #include <kstandardshortcut.h>
+ 
++#ifndef Q_OS_WIN
+ #include "qxdgdesktopportalfiledialog_p.h"
++#endif
+ 
+ #include <KCountryFlagEmojiIconEngine>
+ 
+@@ -51,6 +57,9 @@ using namespace Qt::StringLiterals;
+ 
+ KdePlatformTheme::KdePlatformTheme()
+ {
++#ifdef Q_OS_WIN
++    m_windowsTheme = QGuiApplicationPrivate::platformIntegration()->createPlatformTheme(QStringLiteral("windows"));
++#endif
+     loadSettings();
+ 
+     // explicitly not KWindowSystem::isPlatformWayland to not include the kwin process
+@@ -81,6 +90,9 @@ KdePlatformTheme::KdePlatformTheme()
+ 
+ KdePlatformTheme::~KdePlatformTheme()
+ {
++#ifdef Q_OS_WIN
++    delete m_windowsTheme;
++#endif
+     delete m_fontsData;
+     delete m_hints;
+ }
+@@ -330,9 +342,11 @@ QPlatformDialogHelper *KdePlatformTheme::createPlatformDialogHelper(QPlatformThe
+ {
+     switch (type) {
+     case QPlatformTheme::FileDialog:
++#ifndef Q_OS_WIN
+         if (useXdgDesktopPortal()) {
+             return new QXdgDesktopPortalFileDialog;
+         }
++#endif
+         return new KDEPlatformFileDialogHelper;
+     case QPlatformTheme::MessageDialog:
+         return new KDEPlatformMessageDialogHelper;
+@@ -353,7 +367,7 @@ QPlatformMenuBar *KdePlatformTheme::createPlatformMenuBar() const
+     if (qEnvironmentVariableIsSet("KDE_NO_GLOBAL_MENU")) {
+         return nullptr;
+     }
+-    return QGenericUnixTheme::createPlatformMenuBar();
++    return KdePlatformThemeBase::createPlatformMenuBar();
+ }
+ 
+ // Force QtQuickControls to use org.kde.desktop theme for QApplication,
+diff --git a/qt6/src/platformtheme/kdeplatformtheme.h b/qt6/src/platformtheme/kdeplatformtheme.h
+index 894e886..e549e7c 100644
+--- a/qt6/src/platformtheme/kdeplatformtheme.h
++++ b/qt6/src/platformtheme/kdeplatformtheme.h
+@@ -10,10 +10,16 @@
+ #include <QHash>
+ #include <QKeySequence>
+ 
+-#if (QT_VERSION >= QT_VERSION_CHECK(6, 10, 0))
++#ifdef Q_OS_WIN
++// Windows: no generic Unix theme in Qt; build on the plain platform theme
++#include <qpa/qplatformtheme.h>
++using KdePlatformThemeBase = QPlatformTheme;
++#elif (QT_VERSION >= QT_VERSION_CHECK(6, 10, 0))
+ #include <private/qgenericunixtheme_p.h>
++using KdePlatformThemeBase = QGenericUnixTheme;
+ #else
+ #include <private/qgenericunixthemes_p.h>
++using KdePlatformThemeBase = QGenericUnixTheme;
+ #endif
+ 
+ class KHintsSettings;
+@@ -23,7 +29,7 @@ class X11Integration;
+ class QIconEngine;
+ class QWindow;
+ 
+-class KdePlatformTheme : public QGenericUnixTheme
++class KdePlatformTheme : public KdePlatformThemeBase
+ {
+ public:
+     KdePlatformTheme();
+@@ -51,6 +57,9 @@ public:
+     QPlatformMenuBar *createPlatformMenuBar() const override;
+ 
+ private:
++#ifdef Q_OS_WIN
++    QPlatformTheme *m_windowsTheme = nullptr; // keeps QWindowsTheme::instance() valid
++#endif
+     void loadSettings();
+     void setQtQuickControlsTheme();
+ 
+diff --git a/qt6/src/platformtheme/kiodelegate.cpp b/qt6/src/platformtheme/kiodelegate.cpp
+index cad7c8e..87111f9 100644
+--- a/qt6/src/platformtheme/kiodelegate.cpp
++++ b/qt6/src/platformtheme/kiodelegate.cpp
+@@ -6,7 +6,9 @@
+ #include <KSandbox>
+ 
+ #include "kioopenwith.h"
++#ifndef Q_OS_WIN
+ #include "kioopenwithxdp.h"
++#endif
+ 
+ namespace
+ {
+@@ -14,9 +16,11 @@ KIO::OpenWithHandlerInterface *makeOpenWithHandlerInterface(QWidget *window)
+ {
+     // Ownership of these transfers to the caller. The caller is expected to eventually pass them into a KJob where the
+     // life time will be managed manually (also see KJob::setUiDelegate). We must not set parents here!
++#ifndef Q_OS_WIN // Flatpak/Snap portals do not exist on Windows
+     if (static auto sandbox = KSandbox::isInside(); sandbox) {
+         return new KIOOpenWithXDP(window, nullptr);
+     }
++#endif
+     return new KIOOpenWith(window, nullptr);
+ }
+ } // namespace
+diff --git a/qt6/src/platformtheme/kioopenwith_windowid.h b/qt6/src/platformtheme/kioopenwith_windowid.h
+index a7102d1..3b039e0 100644
+--- a/qt6/src/platformtheme/kioopenwith_windowid.h
++++ b/qt6/src/platformtheme/kioopenwith_windowid.h
+@@ -4,7 +4,9 @@
+ #pragma once
+ 
+ #include <QWidget>
++#ifndef Q_OS_WIN
+ #include <private/qdesktopunixservices_p.h>
++#endif
+ #include <private/qguiapplication_p.h>
+ #include <qpa/qplatformintegration.h>
+ 
+@@ -46,13 +48,15 @@ inline MakeResult make(KJob *job, QWidget *parentWidget)
+         return nullptr;
+     }();
+ 
++#ifndef Q_OS_WIN
+     if (window) {
+         auto services = QGuiApplicationPrivate::platformIntegration()->services();
+         if (auto unixServices = dynamic_cast<QDesktopUnixServices *>(services)) {
+             return {.portalIdentifier = unixServices->portalWindowIdentifier(window), .widget = widget};
+         }
+     }
++#endif
+ 
+-    return {};
++    return {.portalIdentifier = {}, .widget = widget};
+ }
+ } // namespace WindowId

@@ -1,21 +1,21 @@
+# build output (scripts/build.ps1) and release assets (scripts/package.ps1)
 build/
-*.log
-.vs/
-vm-package/
-*.dmp
-*.obj
-research/
+dist/
 
-# applet build artifacts (tools/build-applets.cmd)
+# compiler and debugger leftovers
+*.obj
+*.pdb
+*.ilk
 *.exp
 *.lib
-*.moc
-_*_out/
+*.dmp
+*.log
+.vs/
+__pycache__/
 
-# session logs / trayhost build output
+# local notes and assistant instructions: never part of the project
+CLAUDE.md
+AGENTS.md
+agents.md
+odd/
 tmp/
-
-# tray spike build artifacts
-src/trayhost/spike/*.exe
-src/trayhost/spike/*.log
-src/trayhost/spike/*.obj

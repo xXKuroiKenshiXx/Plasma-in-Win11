@@ -553,3 +553,18 @@ Craft recipe `patchToApply["6.28.0"]` (blueprint
   `build\kde\plasma\<pkg>\work` and the `image-*` dirs); the binary
   cache and installdb otherwise report "up to date" and never reapply
   the patches.
+
+## Windows 11 fork additions (v0.2.0)
+
+Applied by the Craft overlay (`craft/blueprints`, `pin()` / `patches_for()`).
+
+| Component | Patch | Why |
+|---|---|---|
+| plasma-desktop 6.7.4 | `0002-windows-edit-mode-software-rendering.patch` | edit mode uses MultiEffect shaders, which the software scene graph (Windows default) draws white; falls back to a plain texture copy |
+| dolphin 26.08.3 | `0001-windows-exit-with-last-window.patch` | Dolphin stayed alive without windows after closing, and the next `dolphin <folder>` waited on it over D-Bus |
+| plasma-sdk 6.7.4 | `0001-windows-import-containmentview.patch` | plasmoidviewer used a private copy of `containmentview.h` without `PLASMAQUICK_EXPORT`; MSVC then cannot import `staticMetaObject` |
+| kdeplasma-addons 6.7.4 | `0001-optional-corrosion.patch` | Rust (Corrosion) only builds the Kameleon QMK keyboard helper; optional so the widgets build without a Rust toolchain |
+| kvantum 1.1.9 | `0001-windows-style-plugin-destination.patch` | the style plugin DLL is a RUNTIME artifact on Windows and landed in `bin` instead of `plugins\styles` |
+| kdeplasma-addons 6.7.4 | `0002-msvc-float-nan.patch` | `float x = qQNaN()` (a double) is a narrowing error in MSVC; uses the float NaN |
+| kdeplasma-addons 6.7.4 | `0003-msvc-no-constexpr-cos.patch` | the solar term tables call `std::cos` in constexpr functions, a GCC extension MSVC rejects; made inline |
+| kdeplasma-addons 6.7.4 | `0004-windows-weather-dlls-keyboardindicator.patch` | weather libraries installed to lib (LIBRARY only) so the applet could not load; keyboard indicator skipped on Windows (no KModifierKeyInfo backend, its QML module is not built) |

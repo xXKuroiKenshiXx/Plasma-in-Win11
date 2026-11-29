@@ -1,0 +1,304 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index a68412e..aa1a6f5 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -59,11 +59,14 @@ if(XCB_XCB_FOUND)
+     target_link_libraries(KGlobalAccelD PUBLIC Qt6::GuiPrivate) # qtx11extras_p.h
+ endif()
+ 
+-add_executable(kglobalacceld main.cpp)
++# Windows: the target name must differ from KGlobalAccelD by more than case
++# (their *_autogen directories collide on a case-insensitive filesystem)
++add_executable(kglobalacceld_exe main.cpp)
++set_target_properties(kglobalacceld_exe PROPERTIES OUTPUT_NAME kglobalacceld)
+ 
+-target_include_directories(kglobalacceld PRIVATE ${CMAKE_BINARY_DIR})
++target_include_directories(kglobalacceld_exe PRIVATE ${CMAKE_BINARY_DIR})
+ 
+-target_link_libraries(kglobalacceld
++target_link_libraries(kglobalacceld_exe
+     KGlobalAccelD
+     KF6::CoreAddons
+     KF6::DBusAddons   # KDBusService
+@@ -73,7 +76,7 @@ target_link_libraries(kglobalacceld
+ add_subdirectory(plugins)
+ 
+ install(TARGETS KGlobalAccelD EXPORT KGlobalAccelDTargets ${KF_INSTALL_TARGETS_DEFAULT_ARGS} LIBRARY NAMELINK_SKIP)
+-install(TARGETS kglobalacceld DESTINATION ${KDE_INSTALL_LIBEXECDIR})
++install(TARGETS kglobalacceld_exe DESTINATION ${KDE_INSTALL_LIBEXECDIR})
+ 
+ install(FILES
+   ${CMAKE_CURRENT_BINARY_DIR}/kglobalacceld_export.h
+diff --git a/src/globalshortcutsregistry.h b/src/globalshortcutsregistry.h
+index 71c1c53..4ce047a 100644
+--- a/src/globalshortcutsregistry.h
++++ b/src/globalshortcutsregistry.h
+@@ -10,6 +10,7 @@
+ #define GLOBALSHORTCUTSREGISTRY_H
+ 
+ #include "kglobalaccel.h"
++#include "kglobalacceld_export.h"
+ 
+ #include "component.h"
+ #include "kserviceactioncomponent.h"
+@@ -46,7 +47,7 @@ class KGlobalAccelInterface;
+  *
+  * @author Michael Jansen <kde@michael-jansen.biz>
+  */
+-class KGLOBALACCEL_EXPORT GlobalShortcutsRegistry : public QObject
++class KGLOBALACCELD_EXPORT GlobalShortcutsRegistry : public QObject
+ {
+     Q_OBJECT
+ 
+diff --git a/src/kserviceactioncomponent.cpp b/src/kserviceactioncomponent.cpp
+index f97b5d5..049a795 100644
+--- a/src/kserviceactioncomponent.cpp
++++ b/src/kserviceactioncomponent.cpp
+@@ -10,6 +10,10 @@
+ #include "globalshortcutcontext.h"
+ #include "logging.h"
+ 
++#include <QDir>
++#include <QDBusMessage>
++#include <QDBusConnectionInterface>
++#include <QDBusConnection>
+ #include <QFileInfo>
+ 
+ #include <KIO/ApplicationLauncherJob>
+@@ -38,7 +42,8 @@ public:
+ 
+ QString makeUniqueName(const KService::Ptr &service)
+ {
+-    if (service->storageId().startsWith(QLatin1Char('/'))) {
++    // absolute file path on any platform ("D:/..." on Windows, not only "/...")
++    if (QDir::isAbsolutePath(service->storageId())) {
+         return QFileInfo(service->storageId()).fileName();
+     }
+ 
+@@ -61,6 +66,23 @@ void KServiceActionComponent::emitGlobalShortcutEvent(const GlobalShortcut &shor
+ 
+     KIO::ApplicationLauncherJob *job = nullptr;
+ 
++#ifdef Q_OS_WIN
++    // Unique D-Bus applications that already run (KRunner) are activated over
++    // the bus; a second process' own activation request was not delivered.
++    if (shortcut.uniqueName() == QLatin1String("_launch")
++        && m_service->property<QString>(QStringLiteral("X-DBUS-StartupType")) == QLatin1String("Unique")) {
++        const QString busName = m_service->property<QString>(QStringLiteral("X-DBUS-ServiceName"));
++        if (!busName.isEmpty() && QDBusConnection::sessionBus().interface()->isServiceRegistered(busName)) {
++            QString path = QLatin1Char('/') + busName;
++            path.replace(QLatin1Char('.'), QLatin1Char('/'));
++            QDBusMessage msg = QDBusMessage::createMethodCall(busName, path, QStringLiteral("org.freedesktop.Application"), QStringLiteral("Activate"));
++            msg << QVariantMap();
++            QDBusConnection::sessionBus().asyncCall(msg);
++            return;
++        }
++    }
++#endif
++
+     if (shortcut.uniqueName() == QLatin1String("_launch")) {
+         job = new KIO::ApplicationLauncherJob(m_service);
+     } else {
+diff --git a/src/plugins/CMakeLists.txt b/src/plugins/CMakeLists.txt
+index 6e6941b..c7ac9ac 100644
+--- a/src/plugins/CMakeLists.txt
++++ b/src/plugins/CMakeLists.txt
+@@ -1,3 +1,6 @@
+ if (XCB_XCB_FOUND AND XCB_KEYSYMS_FOUND AND XCB_XKB_FOUND)
+     add_subdirectory(xcb)
+ endif()
++if (WIN32)
++    add_subdirectory(windows)
++endif()
+diff --git a/src/plugins/windows/CMakeLists.txt b/src/plugins/windows/CMakeLists.txt
+new file mode 100644
+index 0000000..f978ba7
+--- /dev/null
++++ b/src/plugins/windows/CMakeLists.txt
+@@ -0,0 +1,3 @@
++add_library(KGlobalAccelDWindows MODULE kglobalaccel_windows.cpp kglobalaccel_windows.h ../../logging.cpp)
++target_link_libraries(KGlobalAccelDWindows KGlobalAccelD KF6::WindowSystem user32)
++install(TARGETS KGlobalAccelDWindows DESTINATION ${KDE_INSTALL_PLUGINDIR}/org.kde.kglobalacceld.platforms/)
+diff --git a/src/plugins/windows/kglobalaccel_windows.cpp b/src/plugins/windows/kglobalaccel_windows.cpp
+new file mode 100644
+index 0000000..0f5d3f0
+--- /dev/null
++++ b/src/plugins/windows/kglobalaccel_windows.cpp
+@@ -0,0 +1,129 @@
++/*
++    SPDX-FileCopyrightText: 2026 Plasma Windows project
++    SPDX-License-Identifier: LGPL-2.0-or-later
++*/
++#include "kglobalaccel_windows.h"
++
++#include <QCoreApplication>
++#include <QKeyCombination>
++
++#include <windows.h>
++
++namespace
++{
++// Qt key (without modifiers) -> Windows virtual-key code, 0 if unknown
++UINT toVirtualKey(int qtKey)
++{
++    if (qtKey >= Qt::Key_A && qtKey <= Qt::Key_Z)
++        return UINT('A' + (qtKey - Qt::Key_A));
++    if (qtKey >= Qt::Key_0 && qtKey <= Qt::Key_9)
++        return UINT('0' + (qtKey - Qt::Key_0));
++    if (qtKey >= Qt::Key_F1 && qtKey <= Qt::Key_F24)
++        return UINT(VK_F1 + (qtKey - Qt::Key_F1));
++    switch (qtKey) {
++    case Qt::Key_Space: return VK_SPACE;
++    case Qt::Key_Tab: return VK_TAB;
++    case Qt::Key_Return: return VK_RETURN;
++    case Qt::Key_Enter: return VK_RETURN;
++    case Qt::Key_Escape: return VK_ESCAPE;
++    case Qt::Key_Backspace: return VK_BACK;
++    case Qt::Key_Insert: return VK_INSERT;
++    case Qt::Key_Delete: return VK_DELETE;
++    case Qt::Key_Home: return VK_HOME;
++    case Qt::Key_End: return VK_END;
++    case Qt::Key_PageUp: return VK_PRIOR;
++    case Qt::Key_PageDown: return VK_NEXT;
++    case Qt::Key_Left: return VK_LEFT;
++    case Qt::Key_Right: return VK_RIGHT;
++    case Qt::Key_Up: return VK_UP;
++    case Qt::Key_Down: return VK_DOWN;
++    case Qt::Key_Print: return VK_SNAPSHOT;
++    case Qt::Key_Pause: return VK_PAUSE;
++    case Qt::Key_VolumeUp: return VK_VOLUME_UP;
++    case Qt::Key_VolumeDown: return VK_VOLUME_DOWN;
++    case Qt::Key_VolumeMute: return VK_VOLUME_MUTE;
++    case Qt::Key_MediaPlay: return VK_MEDIA_PLAY_PAUSE;
++    case Qt::Key_MediaNext: return VK_MEDIA_NEXT_TRACK;
++    case Qt::Key_MediaPrevious: return VK_MEDIA_PREV_TRACK;
++    case Qt::Key_MediaStop: return VK_MEDIA_STOP;
++    default: break;
++    }
++    if (qtKey >= 0x20 && qtKey < 0x7f) { // other printable ASCII via the layout
++        const SHORT vk = VkKeyScanW(wchar_t(qtKey));
++        if (vk != -1)
++            return UINT(vk & 0xff);
++    }
++    return 0;
++}
++} // namespace
++
++KGlobalAccelImpl::KGlobalAccelImpl(QObject *parent)
++    : KGlobalAccelInterface(parent)
++{
++    QCoreApplication::instance()->installNativeEventFilter(this);
++}
++
++KGlobalAccelImpl::~KGlobalAccelImpl()
++{
++    for (auto it = m_idForKey.cbegin(); it != m_idForKey.cend(); ++it)
++        UnregisterHotKey(nullptr, it.value());
++}
++
++bool KGlobalAccelImpl::grabKey(int key, bool grab)
++{
++    if (!grab) {
++        const int id = m_idForKey.take(key);
++        if (id) {
++            m_keyForId.remove(id);
++            UnregisterHotKey(nullptr, id);
++        }
++        return true;
++    }
++    if (m_idForKey.contains(key))
++        return true;
++    const QKeyCombination combo = QKeyCombination::fromCombined(key);
++    const UINT vk = toVirtualKey(int(combo.key()));
++    if (!vk)
++        return false;
++    UINT mods = MOD_NOREPEAT;
++    const Qt::KeyboardModifiers m = combo.keyboardModifiers();
++    if (m & Qt::ShiftModifier)
++        mods |= MOD_SHIFT;
++    if (m & Qt::ControlModifier)
++        mods |= MOD_CONTROL;
++    if (m & Qt::AltModifier)
++        mods |= MOD_ALT;
++    if (m & Qt::MetaModifier)
++        mods |= MOD_WIN;
++    const int id = m_nextId++;
++    // hotkeys without hwnd are posted to this (the GUI) thread's queue
++    if (!RegisterHotKey(nullptr, id, mods, vk))
++        return false; // taken by Windows or another program
++    m_idForKey.insert(key, id);
++    m_keyForId.insert(id, key);
++    return true;
++}
++
++bool KGlobalAccelImpl::nativeEventFilter(const QByteArray &eventType, void *message, qintptr *)
++{
++    // WM_HOTKEY without a window is a thread message: Qt hands those to
++    // filters as "windows_dispatcher_MSG"
++    if (eventType != "windows_dispatcher_MSG" && eventType != "windows_generic_MSG")
++        return false;
++    const MSG *msg = static_cast<const MSG *>(message);
++    if (msg->message != WM_HOTKEY)
++        return false;
++    const int key = m_keyForId.value(int(msg->wParam));
++    if (!key)
++        return false;
++    // The process that receives WM_HOTKEY may bring a window to the front;
++    // hand that right on, or Windows' foreground lock keeps the popup the
++    // shortcut opens (Kickoff, KRunner) in the background and it closes.
++    AllowSetForegroundWindow(ASFW_ANY);
++    // RegisterHotKey reports the press only
++    keyEvent(key, ShortcutKeyState::Pressed);
++    keyEvent(key, ShortcutKeyState::Released);
++    return true;
++}
++
++#include "moc_kglobalaccel_windows.cpp"
+diff --git a/src/plugins/windows/kglobalaccel_windows.h b/src/plugins/windows/kglobalaccel_windows.h
+new file mode 100644
+index 0000000..ab38909
+--- /dev/null
++++ b/src/plugins/windows/kglobalaccel_windows.h
+@@ -0,0 +1,33 @@
++/*
++    SPDX-FileCopyrightText: 2026 Plasma Windows project
++    SPDX-License-Identifier: LGPL-2.0-or-later
++
++    Windows backend for kglobalacceld: global shortcuts through RegisterHotKey.
++    Windows reserves its own combinations (Win+L, Ctrl+Alt+Del, Win+D, ...);
++    RegisterHotKey refuses those, so Plasma never steals them.
++*/
++#pragma once
++
++#include "kglobalaccel_interface.h"
++
++#include <QAbstractNativeEventFilter>
++#include <QHash>
++
++class KGlobalAccelImpl : public KGlobalAccelInterface, public QAbstractNativeEventFilter
++{
++    Q_OBJECT
++    Q_PLUGIN_METADATA(IID "org.kde.kglobalaccel5.KGlobalAccelInterface" FILE "windows.json")
++    Q_INTERFACES(KGlobalAccelInterface)
++
++public:
++    explicit KGlobalAccelImpl(QObject *parent = nullptr);
++    ~KGlobalAccelImpl() override;
++
++    bool grabKey(int key, bool grab) override;
++    bool nativeEventFilter(const QByteArray &eventType, void *message, qintptr *result) override;
++
++private:
++    QHash<int, int> m_idForKey; // Qt key combination -> hotkey id
++    QHash<int, int> m_keyForId;
++    int m_nextId = 1;
++};
+diff --git a/src/plugins/windows/windows.json b/src/plugins/windows/windows.json
+new file mode 100644
+index 0000000..34bbe5c
+--- /dev/null
++++ b/src/plugins/windows/windows.json
+@@ -0,0 +1,3 @@
++{
++    "platforms": ["windows"]
++}
