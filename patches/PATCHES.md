@@ -460,6 +460,15 @@ cleanly end-to-end with raw `git apply`.
 
 ## kio (6.28.0) - Dolphin prerequisite
 
+`0002-windows-open-files-with-windows-default-app.patch` - `OpenUrlJob`
+opens a local file (not a folder) with `QDesktopServices::openUrl`, i.e.
+`ShellExecute`, before any KDE MIME lookup. Windows picks the program the
+user associated with the extension (Photos, Media Player, VLC...), exactly
+like a double click in Explorer. Before, KIO first looked for a KDE service
+for the MIME type and only fell back to Windows when none existed, so some
+images and videos did nothing or opened the wrong program. Folders still go
+through KIO and open in Dolphin.
+
 `0001-windows-export-all-symbols.patch` - `CMakeLists.txt` sets
 `CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON` on Windows. MSVC does not export
 move special members of dllexport classes (`KFileItem(KFileItem&&)`,

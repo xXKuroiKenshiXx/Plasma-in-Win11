@@ -1,0 +1,20 @@
+--- a/src/gui/openurljob.cpp
++++ b/src/gui/openurljob.cpp
+@@ -164,6 +164,17 @@
+         }
+         emitResult();
+     };
++
++#ifdef Q_OS_WIN
++    // Plasma on Windows: a local file opens with the program Windows has
++    // associated with it (Photos, Media Player, VLC, ...), exactly as a
++    // double click in Explorer would. KDE's MIME database knows nothing
++    // about those associations; folders still open in Dolphin.
++    if (d->m_url.isLocalFile() && !QFileInfo(d->m_url.toLocalFile()).isDir()) {
++        qtOpenUrl();
++        return;
++    }
++#endif
+ 
+ #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+     if (d->m_externalBrowserEnabled) {
