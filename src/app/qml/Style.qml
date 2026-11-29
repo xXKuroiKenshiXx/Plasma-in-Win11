@@ -27,4 +27,6 @@ QtObject {
     readonly property int slow: 520
 
     readonly property string font: "Segoe UI Variable Display"
+    // Windows 11 icon font (Windows 10: Segoe MDL2 Assets has the same codes)
+    readonly property string iconFont: Qt.fontFamilies().indexOf("Segoe Fluent Icons") >= 0 ? "Segoe Fluent Icons" : "Segoe MDL2 Assets"
 }

@@ -1,11 +1,14 @@
 #include "controller.h"
 
 #include "../engine/check.h"
+#include "../engine/components.h"
 #include "../engine/core.h"
 #include "../engine/installer.h"
 #include "../engine/i18n.h"
 
+#include <QClipboard>
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QDesktopServices>
 #include <QFile>
 #include <QMetaObject>
@@ -64,6 +67,11 @@ void Controller::refresh()
     m_testMode = pw::TestActive();
     m_plasmaIsShell = pw::ShellValue().find(L"--session") != std::wstring::npos;
     m_hasShellBackup = !pw::ShellBackup().empty();
+    m_folderProtection = pw::FolderProtectionOn();
+    m_running.clear();
+    for (const pw::Component &comp : pw::Components()) {
+        m_running.insert(Q(comp.id), m_installed && pw::ComponentRunning(W(m_root), comp.id));
+    }
     Q_EMIT stateChanged();
 }
 
@@ -279,4 +287,50 @@ QString Controller::initialTarget() const
     const QStringList args = QCoreApplication::arguments();
     const int i = args.indexOf(QStringLiteral("--target"));
     return i > 0 && i + 1 < args.size() ? args.at(i + 1) : defaultInstallDir();
+}
+
+QVariantList Controller::components() const
+{
+    QVariantList list;
+    for (const pw::Component &comp : pw::Components()) {
+        list.append(QVariantMap{{QStringLiteral("id"), Q(comp.id)},
+                                {QStringLiteral("title"), Q(pw::T(comp.title.c_str()))},
+                                {QStringLiteral("service"), comp.service}});
+    }
+    return list;
+}
+
+void Controller::startComponent(const QString &id)
+{
+    run([id](const std::wstring &root, const pw::Log &log) { pw::StartComponent(root, W(id), log); });
+}
+
+void Controller::restartComponent(const QString &id)
+{
+    run([id](const std::wstring &root, const pw::Log &log) { pw::RestartComponent(root, W(id), log); });
+}
+
+void Controller::stopComponent(const QString &id)
+{
+    run([id](const std::wstring &root, const pw::Log &log) { pw::StopComponent(root, W(id), log); });
+}
+
+bool Controller::takeScreenshot(int mode)
+{
+    HWND target = FindWindowExW(HWND_MESSAGE, nullptr, L"STATIC", L"PlasmaWindowsScreenshot");
+    if (!target) {
+        Q_EMIT logLine(Q(pw::TrLog(L"ERROR: screenshots need the tray host (start Plasma first)")));
+        return false;
+    }
+    return PostMessageW(target, 0x8000 + 0x50, WPARAM(mode), 0);
+}
+
+void Controller::allowInWindowsSecurity()
+{
+    run([](const std::wstring &root, const pw::Log &log) { pw::AllowInWindowsSecurity(root, log); });
+}
+
+void Controller::copyText(const QString &text)
+{
+    QGuiApplication::clipboard()->setText(text);
 }

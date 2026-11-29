@@ -20,6 +20,10 @@ class ScreenshotKeys : public QAbstractNativeEventFilter
 {
 public:
     void setEnabled(bool enabled);
+    // A hidden window the control panel posts kScreenshotMessage to
+    // (wParam 0 screen, 1 active window, 2 region), with or without Explorer.
+    void createCommandWindow();
+    static constexpr unsigned kScreenshotMessage = 0x8000 + 0x50; // WM_APP + 0x50
     bool nativeEventFilter(const QByteArray &type, void *message, qintptr *result) override;
 
 private:

@@ -9,6 +9,7 @@
 #include <QString>
 #include <QTimer>
 #include <QVariantList>
+#include <QVariantMap>
 
 class Controller : public QObject
 {
@@ -22,6 +23,12 @@ class Controller : public QObject
     Q_PROPERTY(bool plasmaIsShell READ plasmaIsShell NOTIFY stateChanged)
     Q_PROPERTY(bool hasShellBackup READ hasShellBackup NOTIFY stateChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    // component id -> running (desktop, tray host, Alt+Tab, Dolphin, ...)
+    Q_PROPERTY(QVariantMap running READ running NOTIFY stateChanged)
+    // [{id, title, service}] in display order
+    Q_PROPERTY(QVariantList components READ components CONSTANT)
+    // Windows Security "Controlled folder access" is on
+    Q_PROPERTY(bool folderProtection READ folderProtection NOTIFY stateChanged)
     Q_PROPERTY(bool spanish READ spanish CONSTANT)
     Q_PROPERTY(QString defaultInstallDir READ defaultInstallDir CONSTANT)
     // "--setup": open the installer even when Plasma is installed
@@ -43,6 +50,9 @@ public:
     bool plasmaIsShell() const { return m_plasmaIsShell; }
     bool hasShellBackup() const { return m_hasShellBackup; }
     bool busy() const { return m_busy; }
+    QVariantMap running() const { return m_running; }
+    QVariantList components() const;
+    bool folderProtection() const { return m_folderProtection; }
     bool spanish() const;
     QString defaultInstallDir() const;
     bool forceSetup() const;
@@ -67,6 +77,15 @@ public:
     Q_INVOKABLE void openLogsFolder();
     Q_INVOKABLE void setRoot(const QString &root);
     Q_INVOKABLE void refresh();
+
+    // session components
+    Q_INVOKABLE void startComponent(const QString &id);
+    Q_INVOKABLE void restartComponent(const QString &id);
+    Q_INVOKABLE void stopComponent(const QString &id);
+    // 0 whole screen, 1 active window, 2 region (through the tray host)
+    Q_INVOKABLE bool takeScreenshot(int mode);
+    Q_INVOKABLE void allowInWindowsSecurity();
+    Q_INVOKABLE void copyText(const QString &text);
     // The intro chime through the Windows sound API (no Qt Multimedia).
     Q_INVOKABLE void playIntroSound();
     // Installer background music (looped); stops with false.
@@ -99,6 +118,8 @@ private:
     bool m_plasmaIsShell = false;
     bool m_hasShellBackup = false;
     bool m_busy = false;
+    bool m_folderProtection = false;
+    QVariantMap m_running;
     QTimer m_refresh;
     QByteArray m_sound, m_music; // must outlive the asynchronous PlaySound
 };

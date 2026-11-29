@@ -30,6 +30,7 @@ int main(int argc, char **argv)
     HangWatch hangWatch; // restarts plasmashell if it stops responding
     ScreenshotKeys screenshots; // Print Screen while Explorer is off
     app.installNativeEventFilter(&screenshots);
+    screenshots.createCommandWindow();
     bool started = false;
     QTimer watch;
     watch.setInterval(2000);

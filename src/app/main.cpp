@@ -47,11 +47,13 @@ int main(int argc, char **argv)
     // one window per user
     HANDLE single = CreateMutexW(nullptr, TRUE, L"Local\\PlasmaForWindowsApp");
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        // a process that is still being torn down can keep the mutex alive:
+        // only defer to another instance that really has its window open
         if (HWND other = FindWindowW(nullptr, L"Plasma for Windows")) {
             ShowWindow(other, SW_RESTORE);
             SetForegroundWindow(other);
+            return 0;
         }
-        return 0;
     }
 
     Controller controller;

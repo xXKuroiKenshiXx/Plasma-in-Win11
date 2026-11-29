@@ -7,11 +7,13 @@ import QtQuick.Effects
 Item {
     id: button
     property alias text: label.text
+    // Segoe Fluent Icons glyph (Windows 11), e.g. ""
+    property string icon: ""
     property bool accent: false
     property bool danger: false
     signal clicked()
 
-    implicitWidth: Math.max(140, label.implicitWidth + 44)
+    implicitWidth: Math.max(140, content.implicitWidth + 44)
     implicitHeight: 44
     opacity: enabled ? 1 : 0.38
     Behavior on opacity { NumberAnimation { duration: Style.normal } }
@@ -80,11 +82,23 @@ Item {
         }
     }
 
-    Text {
-        id: label
+    Row {
+        id: content
         anchors.centerIn: parent
-        color: button.danger ? Style.failed : Style.text
-        font { family: Style.font; pixelSize: 14; weight: button.accent ? Font.DemiBold : Font.Medium }
+        spacing: 9
+        Text {
+            visible: button.icon.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            text: button.icon
+            color: button.danger ? Style.failed : Style.text
+            font { family: Style.iconFont; pixelSize: 15 }
+        }
+        Text {
+            id: label
+            anchors.verticalCenter: parent.verticalCenter
+            color: button.danger ? Style.failed : Style.text
+            font { family: Style.font; pixelSize: 14; weight: button.accent ? Font.DemiBold : Font.Medium }
+        }
     }
 
     MouseArea {

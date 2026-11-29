@@ -310,6 +310,11 @@ void takeScreenshot(Shot what)
 
 } // namespace
 
+void ScreenshotKeys::createCommandWindow()
+{
+    CreateWindowExW(0, L"STATIC", L"PlasmaWindowsScreenshot", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr);
+}
+
 void ScreenshotKeys::setEnabled(bool enabled)
 {
     if (enabled == m_enabled) {
@@ -331,6 +336,11 @@ void ScreenshotKeys::setEnabled(bool enabled)
 bool ScreenshotKeys::nativeEventFilter(const QByteArray &, void *message, qintptr *)
 {
     const MSG *msg = static_cast<const MSG *>(message);
+    if (msg->message == kScreenshotMessage) {
+        Sleep(250); // let the control panel's click finish drawing
+        takeScreenshot(msg->wParam == 2 ? Shot::Region : msg->wParam == 1 ? Shot::Window : Shot::Screen);
+        return true;
+    }
     if (msg->message != WM_HOTKEY || (msg->wParam != kScreenHotkey && msg->wParam != kWindowHotkey && msg->wParam != kRegionHotkey)) {
         return false;
     }
