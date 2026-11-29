@@ -568,3 +568,5 @@ Applied by the Craft overlay (`craft/blueprints`, `pin()` / `patches_for()`).
 | kdeplasma-addons 6.7.4 | `0002-msvc-float-nan.patch` | `float x = qQNaN()` (a double) is a narrowing error in MSVC; uses the float NaN |
 | kdeplasma-addons 6.7.4 | `0003-msvc-no-constexpr-cos.patch` | the solar term tables call `std::cos` in constexpr functions, a GCC extension MSVC rejects; made inline |
 | kdeplasma-addons 6.7.4 | `0004-windows-weather-dlls-keyboardindicator.patch` | weather libraries installed to lib (LIBRARY only) so the applet could not load; keyboard indicator skipped on Windows (no KModifierKeyInfo backend, its QML module is not built) |
+| plasma-desktop 6.7.4 | `0003-windows-no-linux-only-favorites.patch` | the default taskbar, Kickoff and Kicker favorites pin Discover, Kontact and KInfoCenter, which do not exist on Windows |
+| plasma-integration 6.7.4 | `0003-windows-kde-controls-style-and-app-exit.patch` | Qt Quick apps kept Qt's Windows controls style (light controls in Breeze Dark); KDE apps that quit on their last window are ended after it closes (they stayed alive without windows on Windows) |

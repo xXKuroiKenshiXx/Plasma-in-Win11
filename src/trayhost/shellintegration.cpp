@@ -15,6 +15,7 @@
 #include <QSettings>
 
 #include <shlobj.h>
+#include <tlhelp32.h>
 #include <string>
 
 // Without Explorer, Windows 11 has no Alt+Tab (Explorer draws it). The
@@ -172,31 +173,68 @@ void dolphinForFolders(bool on)
 }
 
 // Without a taskbar, Windows draws minimized windows as small title bars
-// stacked above the bottom edge of the desktop. Explorer hides them
-// (MINIMIZEDMETRICS.iArrange = ARW_HIDE); the Plasma task manager lists
-// them instead, so the tray host does the same while it stands in for
-// Explorer. Not persisted (no SPIF_UPDATEINIFILE): a sign-out resets it.
+// stacked above the bottom edge of the desktop (behind the Plasma panel).
+// MINIMIZEDMETRICS.iArrange = ARW_HIDE is not enough on its own: Windows
+// only honours it for a registered taskbar. So the tray host also follows
+// the system "minimize" event (out of context, nothing is injected) and
+// parks each minimized window off screen, which is where Explorer keeps
+// them. The Plasma task manager lists and restores them.
+namespace {
+
+HWINEVENTHOOK s_minimizeHook = nullptr;
+
+void parkOffScreen(HWND hwnd)
+{
+    if (IsIconic(hwnd) && IsWindowVisible(hwnd)) {
+        SetWindowPos(hwnd, nullptr, -32000, -32000, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}
+
+void CALLBACK onMinimize(HWINEVENTHOOK, DWORD, HWND hwnd, LONG idObject, LONG, DWORD, DWORD)
+{
+    if (idObject == OBJID_WINDOW && hwnd) {
+        parkOffScreen(hwnd);
+    }
+}
+
+} // namespace
+
 void hideMinimizedWindows(bool hide)
 {
+    // ARW_HIDE is also what Explorer uses, so it is only ever switched on
     MINIMIZEDMETRICS mm{sizeof(mm)};
-    if (!SystemParametersInfoW(SPI_GETMINIMIZEDMETRICS, sizeof(mm), &mm, 0)) {
-        return;
+    if (hide && SystemParametersInfoW(SPI_GETMINIMIZEDMETRICS, sizeof(mm), &mm, 0) && !(mm.iArrange & ARW_HIDE)) {
+        mm.iArrange |= ARW_HIDE; // not persisted: a sign-out resets it
+        SystemParametersInfoW(SPI_SETMINIMIZEDMETRICS, sizeof(mm), &mm, SPIF_SENDCHANGE);
     }
-    const int arrange = hide ? (mm.iArrange | ARW_HIDE) : (mm.iArrange & ~ARW_HIDE);
-    if (arrange == mm.iArrange) {
-        return;
-    }
-    mm.iArrange = arrange;
-    SystemParametersInfoW(SPI_SETMINIMIZEDMETRICS, sizeof(mm), &mm, SPIF_SENDCHANGE);
-    if (hide) {
-        // move the title bars already on screen out of sight
+    if (hide && !s_minimizeHook) {
+        s_minimizeHook = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZESTART, nullptr, onMinimize, 0, 0,
+                                         WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+        // the title bars already on screen
         EnumWindows(
             [](HWND hwnd, LPARAM) -> BOOL {
-                if (IsIconic(hwnd) && IsWindowVisible(hwnd)) {
-                    SetWindowPos(hwnd, nullptr, -32000, -32000, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-                }
+                parkOffScreen(hwnd);
                 return TRUE;
             },
             0);
+    } else if (!hide && s_minimizeHook) {
+        UnhookWinEvent(s_minimizeHook);
+        s_minimizeHook = nullptr;
     }
+}
+
+void closeIdleShellHosts()
+{
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    PROCESSENTRY32W pe{sizeof(pe)};
+    for (BOOL ok = Process32FirstW(snap, &pe); ok; ok = Process32NextW(snap, &pe)) {
+        if (_wcsicmp(pe.szExeFile, L"SearchHost.exe") != 0) {
+            continue;
+        }
+        if (HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, pe.th32ProcessID)) {
+            TerminateProcess(h, 0);
+            CloseHandle(h);
+        }
+    }
+    CloseHandle(snap);
 }

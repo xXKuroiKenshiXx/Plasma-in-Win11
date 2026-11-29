@@ -1,6 +1,7 @@
 // integration.cpp - Windows integration helpers: folders in Dolphin, taskbar pin import
 #include "core.h"
 #include "internal.h"
+#include "startmenu.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -14,44 +15,10 @@
 
 namespace pw {
 
-// One-shot copy of the Windows taskbar pins into the Plasma task manager
-// (tools\import-windows-taskbar.ps1). Never repeated automatically.
+// One-shot copy of the Windows taskbar pins into the Plasma task manager.
 bool ImportTaskbar(const std::wstring &root, const Log &log)
 {
-    std::wstring script;
-    for (const std::wstring &dir : {root, Parent(ExePath()), Parent(Parent(Parent(ExePath()))) + L"\\src\\engine\\scripts"}) {
-        if (FileExists(dir + L"\\import-windows-taskbar.ps1")) {
-            script = dir + L"\\import-windows-taskbar.ps1";
-            break;
-        }
-    }
-    if (script.empty() || !IsRunning(root, L"plasmashell.exe")) {
-        log(script.empty() ? L"ERROR: import-windows-taskbar.ps1 not found" : L"ERROR: start Plasma first");
-        return false;
-    }
-    SetupEnvironment(root);
-    wchar_t sys[MAX_PATH];
-    GetSystemDirectoryW(sys, MAX_PATH);
-    const std::wstring out = SessionDir() + L"\\import-taskbar.log";
-    DeleteFileW(out.c_str());
-    Spawn(std::wstring(sys) + L"\\WindowsPowerShell\\v1.0\\powershell.exe",
-          L"-NoProfile -ExecutionPolicy Bypass -File \"" + script + L"\"", out, log, true);
-    // report the script's last line
-    HANDLE h = CreateFileW(out.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
-    if (h != INVALID_HANDLE_VALUE) {
-        char buf[4096];
-        DWORD n = 0;
-        ReadFile(h, buf, sizeof(buf) - 1, &n, nullptr);
-        CloseHandle(h);
-        std::string text(buf, n);
-        while (!text.empty() && (text.back() == '\n' || text.back() == '\r'))
-            text.pop_back();
-        const size_t nl = text.find_last_of('\n');
-        const std::string last = nl == std::string::npos ? text : text.substr(nl + 1);
-        if (!last.empty())
-            log(std::wstring(last.begin(), last.end()));
-    }
-    return true;
+    return ImportTaskbarPins(root, log);
 }
 
 // Target of the "open folder" verb the tray host registers while Plasma

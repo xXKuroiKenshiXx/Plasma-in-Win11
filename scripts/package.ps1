@@ -64,8 +64,6 @@ Copy-Item $exe $stage
 $appExe = Join-Path $repo "build\bin\plasma-windows-app.exe"
 if (-not (Test-Path $appExe)) { throw "build first: scripts\build.ps1" }
 Copy-Item $appExe "$stage\bin"
-# Start menu bridge (Windows programs in Kickoff/KRunner), run by the exe
-Copy-Item (Join-Path $repo "src\engine\scripts\*.ps1") $stage
 # Qt is relocatable but takes the exe folder (bin) as prefix; without this
 # it looks for bin\qml and bin\plugins, and plasmashell crashes once the
 # original CraftRoot is gone.

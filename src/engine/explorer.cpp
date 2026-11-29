@@ -47,9 +47,24 @@ bool ExplorerExit(const Log &log)
         log(L"Explorer is not running");
         return true;
     }
-    // When the shell instance exits, another running explorer.exe (folder
-    // windows, or one started by an app) takes the taskbar over within a
-    // second or two. Ask each new owner to exit too, a few rounds at most.
+    // When the shell instance exits, any other explorer.exe (folder windows,
+    // or one an app started) takes the taskbar over within a second or two.
+    // End those first: they are not the shell, so Windows does not restart
+    // them, and nothing is left to take over.
+    DWORD shellPid = 0;
+    GetWindowThreadProcessId(tray, &shellPid);
+    int others = 0;
+    for (const ProcInfo &p : FindProcesses(L"explorer.exe")) {
+        if (p.pid == shellPid)
+            continue;
+        if (HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, p.pid)) {
+            others += TerminateProcess(h, 0) ? 1 : 0;
+            CloseHandle(h);
+        }
+    }
+    if (others)
+        log(L"Closed " + std::to_wstring(others) + L" other Explorer process(es) (folder windows)");
+    // the shell instance exits cleanly; a few rounds in case one appeared meanwhile
     for (int round = 0; round < 5 && tray; ++round) {
         PostMessageW(tray, kExplorerExitMsg, 0, 0);
         for (int i = 0; i < 50 && IsWindow(tray); ++i)

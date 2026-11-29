@@ -1,5 +1,15 @@
 ![Plasma for Windows](assets/banner.png)
 
+<p align="center">
+  <a href="https://github.com/xXKuroiKenshiXx/Plasma-in-Win11/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xXKuroiKenshiXx/Plasma-in-Win11?style=flat-square&color=3daee9"></a>
+  <a href="https://github.com/xXKuroiKenshiXx/Plasma-in-Win11/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/xXKuroiKenshiXx/Plasma-in-Win11/total?style=flat-square&color=7b5cff"></a>
+  <a href="https://github.com/xXKuroiKenshiXx/Plasma-in-Win11/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/xXKuroiKenshiXx/Plasma-in-Win11?style=flat-square"></a>
+  <a href="https://github.com/xXKuroiKenshiXx/Plasma-in-Win11/network/members"><img alt="Forks" src="https://img.shields.io/github/forks/xXKuroiKenshiXx/Plasma-in-Win11?style=flat-square"></a>
+  <img alt="Windows 11 24H2/25H2" src="https://img.shields.io/badge/Windows%2011-24H2%20%7C%2025H2-0067c0?style=flat-square&logo=windows11">
+  <img alt="KDE Plasma 6.7" src="https://img.shields.io/badge/KDE%20Plasma-6.7-1d99f3?style=flat-square&logo=kde">
+  <a href="LICENSE"><img alt="License GPL-2.0" src="https://img.shields.io/badge/license-GPL--2.0-lightgrey?style=flat-square"></a>
+</p>
+
 <img src="assets/demo.gif" width="100%" alt="Plasma on Windows 11: the desktop, KRunner finding Dolphin and the Windows Calculator">
 
 <img src="assets/app-demo.gif" width="100%" alt="Installer and control panel: intro, compatibility check, install, dashboard">
@@ -48,7 +58,7 @@ Explorer after three crashes in two minutes.
 | Desktop | folder view of your Desktop folder, wallpapers, widgets |
 | Panel | Kickoff with your Windows programs and icons, task manager with live thumbnails, clock, system tray |
 | Search | KRunner (`Alt+Space`), Kickoff (`Alt+F1`) |
-| Without Explorer | tray icons and balloon notifications of Windows apps in Plasma, Plasma-style `Alt+Tab`, folders open in Dolphin, minimized windows only in the task manager |
+| Without Explorer | tray icons and balloon notifications of Windows apps in Plasma, Plasma-style `Alt+Tab`, folders open in Dolphin, minimized windows only in the task manager, screenshots (`Print Screen` screen, `Alt+Print Screen` window, `Win+Shift+S` region) |
 | Apps | Dolphin (file manager), System Settings |
 | Customization | Plasma styles, global themes, colors, icons and widgets from the KDE store, extra Plasma widgets (kdeplasma-addons), Kvantum, plasmoidviewer |
 
@@ -63,6 +73,49 @@ color schemes, icon and cursor themes, wallpapers, QML widgets and Kvantum
 themes. Parts of a dot that depend on KWin, the Linux window manager, do
 not apply on Windows: window decorations (Aurorae), KWin effects such as
 blur or rounded corners, and KWin scripts. Windows draws the window frames.
+
+### What cannot work on Windows
+
+Plasma widgets and themes are QML; most run as they are. Some depend on
+Linux system services that Windows does not have, and fail to load with
+`module "..." is not installed`:
+
+| Needs | Examples | Why |
+|---|---|---|
+| NetworkManager (`org.kde.plasma.networkmanagement`) | network applets, "control center" widgets | Linux network service |
+| BlueZ (`org.kde.bluezqt`) | Bluetooth applets | Linux Bluetooth stack |
+| global menu (`org.kde.plasma.appmenu`) | layouts with a top bar menu | needs apps that export their menus over D-Bus, which Windows apps do not |
+| KWin | window decorations, effects, scripts, tiling | Windows draws and manages the windows |
+| PulseAudio/PipeWire, UPower, KScreen | volume, battery and display applets of Linux | Linux services; Windows' own tray icons cover volume, battery and network |
+
+Every widget runs inside `plasmashell`, as on Linux: a widget that hangs
+freezes the desktop. Plasma for Windows restarts `plasmashell` by itself
+after 20 seconds "not responding"; your programs stay open.
+
+To add a widget to the panel, open the panel's own edit mode (right click
+the panel > *Add Widgets*) or drag the widget onto the panel; double
+clicking it in the desktop's widget list places it on the desktop.
+
+## Performance
+
+Measured on Windows 11 25H2 (build 26200), one 2560x1440 monitor, the same
+programs open in both cases. Each shell is started fresh, left 60 s to
+settle and sampled for 60 s.
+
+| | Windows shell | Plasma | |
+|---|---|---|---|
+| Memory (private bytes) | 357 MB | **248 MB** | **31 % less** |
+| Working set (orientative: shared DLLs are counted per process) | 574 MB | 532 MB | 7 % less |
+| CPU while idle | 0.19 s per minute | 0.44 s per minute | Plasma uses more (0.7 % of one core) |
+| Start until the taskbar shows | 0.3 s (warm restart) | 11.8 s | Explorer is faster |
+
+Windows shell = `explorer` + `StartMenuExperienceHost` + `SearchHost` +
+`ShellExperienceHost` (+ `Widgets` when enabled). Plasma = `plasmashell`,
+`kded6`, `kactivitymanagerd`, `kglobalacceld`, `dbus-daemon`, `kioworker`,
+the tray host and the Alt+Tab switcher, plus any Windows shell process still
+running. KRunner starts on the first `Alt+Space` (as on Linux) and the Search
+box UI is closed while Plasma replaces Explorer; both count in the numbers
+above when they run.
 
 ## How it works with Windows
 
@@ -109,8 +162,8 @@ powershell -File scripts\package.ps1 -CraftRoot <CraftRoot>        # runtime zip
 |---|---|
 | `src/app/` | `plasma-windows-app.exe`: the Qt Quick app (intro, compatibility check, installer, control panel) |
 | `src/setup/` | the self-extracting stub of `PlasmaForWindows.exe` |
-| `src/engine/` | `plasma-windows.exe`, the engine: sign-in shell entry, recovery guard, folder verb, command line, fallback panel. One module per job: `session`, `explorer`, `shell`, `trayhost`, `environment`, `location`, `integration`, `installer`, `check`, `i18n` |
-| `src/trayhost/` | `trayhost.exe`: Windows tray icons as StatusNotifierItems, balloons as notifications (`windowstrayhost`, `snibridge`), Explorer stand-in settings (`shellintegration`) |
+| `src/engine/` | `plasma-windows.exe`, the engine: sign-in shell entry, recovery guard, folder verb, command line, fallback panel. One module per job: `session`, `explorer`, `shell`, `startmenu`, `trayhost`, `environment`, `location`, `integration`, `installer`, `check`, `i18n` |
+| `src/trayhost/` | `trayhost.exe`: Windows tray icons as StatusNotifierItems, balloons as notifications (`windowstrayhost`, `snibridge`), Explorer stand-in settings (`shellintegration`), hang watch (`hangwatch`), screenshots (`screenshot`) |
 | `src/taskswitcher/` | `pw-taskswitcher.exe`: Plasma-style Alt+Tab with DWM thumbnails |
 | `src/windows/` | Windows version and build detection |
 | `patches/` | patches to KDE and Qt sources, per component ([patches/PATCHES.md](patches/PATCHES.md)) |

@@ -74,44 +74,29 @@ bool StartSession(const std::wstring &root, const Log &log)
         log(L"Session bus already running");
     }
 
-    // Start menu bridge: .desktop entries for Windows programs so Kickoff and
-    // KRunner find them. Release package: next to the exe; repo checkout:
-    // build\bin\..\..\src\engine\scripts.
-    std::wstring bridge;
-    for (const std::wstring &dir : {root, Parent(ExePath()), Parent(Parent(Parent(ExePath()))) + L"\\src\\engine\\scripts"}) {
-        if (FileExists(dir + L"\\build-startmenu-desktops.ps1")) {
-            bridge = dir + L"\\build-startmenu-desktops.ps1";
-            break;
-        }
-    }
-    if (bridge.empty())
-        log(L"WARNING: build-startmenu-desktops.ps1 not found - Windows programs will not appear in the launcher");
-    // Incremental cache update first (fast), then the bridge in the
-    // background: it refreshes Windows programs and their icons and updates
-    // the cache again; Plasma picks the change up while it runs.
+    // Windows programs for Kickoff and KRunner (startmenu.cpp). The cache is
+    // updated right away with the entries of the last run; "--refresh-apps"
+    // then rereads the Start menu in its own process and updates it again,
+    // so the session never waits for icon extraction.
     log(L"Updating the application cache (kbuildsycoca6)...");
     Spawn(bin + L"\\kbuildsycoca6.exe", L"", logs + L"\\kbuildsycoca6.log", log, true);
-    if (!bridge.empty()) {
-        log(L"Refreshing Windows programs for the launcher in the background...");
-        wchar_t sys[MAX_PATH];
-        GetSystemDirectoryW(sys, MAX_PATH);
-        Spawn(std::wstring(sys) + L"\\WindowsPowerShell\\v1.0\\powershell.exe",
-              L"-NoProfile -ExecutionPolicy Bypass -File \"" + bridge + L"\" -Quiet -RebuildSycoca", logs + L"\\startmenu.log", log);
-    }
+    log(L"Refreshing Windows programs for the launcher in the background...");
+    Spawn(EnginePath(root), L"--refresh-apps", logs + L"\\startmenu.log", log);
 
     Spawn(bin + L"\\kactivitymanagerd.exe", L"", logs + L"\\kactivitymanagerd.log", log);
     Spawn(bin + L"\\kded6.exe", L"", logs + L"\\kded6.log", log);
-    // global shortcuts (Windows backend: RegisterHotKey), then KRunner so
-    // Alt+Space has a window to show
+    // global shortcuts (Windows backend: RegisterHotKey). KRunner is not
+    // started here: kglobalacceld launches it on the first Alt+Space, as
+    // D-Bus activation does on Linux (about 70 MB less while unused).
     if (FileExists(bin + L"\\kglobalacceld.exe"))
         Spawn(bin + L"\\kglobalacceld.exe", L"", logs + L"\\kglobalacceld.log", log);
-    if (FileExists(bin + L"\\krunner.exe"))
-        Spawn(bin + L"\\krunner.exe", L"--daemon", logs + L"\\krunner.log", log);
     StartTrayHost(root, log);
     // Plasma-style Alt+Tab; it only acts while Explorer is not running
     if (FileExists(bin + L"\\pw-taskswitcher.exe") && !IsRunning(root, L"pw-taskswitcher.exe"))
         Spawn(bin + L"\\pw-taskswitcher.exe", L"", logs + L"\\taskswitcher.log", log);
-    Sleep(2000);
+    // plasmashell finds the services over D-Bus whenever they register; a
+    // short head start is enough
+    Sleep(500);
     if (!Spawn(bin + L"\\plasmashell.exe", L"", logs + L"\\plasmashell.log", log))
         return false;
     for (int i = 0; i < 25; ++i) {
@@ -174,6 +159,10 @@ bool StartTest(const std::wstring &root, int guardMinutes, const Log &log)
 void StopTest(const std::wstring &root, const Log &log)
 {
     DeleteFileW(TestStateFile().c_str());
+    if (HANDLE cancel = OpenEventW(EVENT_MODIFY_STATE, FALSE, L"Local\\PlasmaWindowsGuardCancel")) {
+        SetEvent(cancel); // the guard timer has nothing left to do
+        CloseHandle(cancel);
+    }
     StopSession(root, log);
     ExplorerStart(log);
 }
@@ -183,13 +172,18 @@ bool TestActive()
     return FileExists(TestStateFile());
 }
 
+// Ending the test signals this event so a waiting guard exits right away.
+static const wchar_t kGuardCancelEvent[] = L"Local\\PlasmaWindowsGuardCancel";
+
 int RunGuard(int minutes)
 {
-    Sleep(DWORD(minutes) * 60u * 1000u);
-    if (TestActive() && !ExplorerRunning()) {
+    HANDLE cancel = CreateEventW(nullptr, TRUE, FALSE, kGuardCancelEvent);
+    const bool cancelled = WaitForSingleObject(cancel, DWORD(minutes) * 60u * 1000u) == WAIT_OBJECT_0;
+    CloseHandle(cancel);
+    if (!cancelled && TestActive() && !ExplorerRunning()) {
         DeleteFileW(TestStateFile().c_str());
         KillUnderRoot(FindRoot(), L"trayhost.exe");
-    RestoreTrayHostSettings();
+        RestoreTrayHostSettings();
         ExplorerStart([](const std::wstring &) {});
     }
     return 0;

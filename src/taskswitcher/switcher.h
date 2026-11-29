@@ -13,6 +13,8 @@
 #include <QRectF>
 #include <QVector>
 
+#include <functional>
+
 #include <windows.h>
 #include <dwmapi.h>
 
@@ -52,6 +54,9 @@ public:
     bool isVisible() const { return m_visible; }
 
     void setWindow(QQuickWindow *window);
+    // Creates the window on the first Alt+Tab (the QML engine costs memory
+    // that an unused switcher should not hold).
+    void setWindowFactory(std::function<QQuickWindow *()> factory) { m_factory = std::move(factory); }
     QImage iconFor(quintptr hwnd) const;
 
     // QML reports where each thumbnail goes (window coordinates, logical px)
@@ -78,6 +83,7 @@ private:
     QVector<SwitchWindow> m_windows;
     QHash<HWND, HTHUMBNAIL> m_thumbnails;
     QPointer<QQuickWindow> m_window;
+    std::function<QQuickWindow *()> m_factory;
     int m_current = 0;
     bool m_visible = false;
 };

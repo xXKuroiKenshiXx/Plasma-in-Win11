@@ -18,6 +18,7 @@
 #include <QTimer>
 
 #include <atomic>
+#include <memory>
 
 #include "switcher.h"
 
@@ -132,18 +133,15 @@ int main(int argc, char **argv)
     Switcher switcher;
     s_switcher = &switcher;
 
-    QQmlApplicationEngine engine;
-    engine.addImageProvider(QStringLiteral("wicon"), new WindowIconProvider(&switcher));
-    engine.rootContext()->setContextProperty(QStringLiteral("switcher"), &switcher);
-    engine.load(QUrl(QStringLiteral("qrc:/switcher.qml")));
-    if (engine.rootObjects().isEmpty()) {
-        return 1;
-    }
-    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
-    if (!window) {
-        return 1;
-    }
-    switcher.setWindow(window);
+    // The QML engine and the window are created on the first Alt+Tab.
+    std::unique_ptr<QQmlApplicationEngine> engine;
+    switcher.setWindowFactory([&]() -> QQuickWindow * {
+        engine = std::make_unique<QQmlApplicationEngine>();
+        engine->addImageProvider(QStringLiteral("wicon"), new WindowIconProvider(&switcher));
+        engine->rootContext()->setContextProperty(QStringLiteral("switcher"), &switcher);
+        engine->load(QUrl(QStringLiteral("qrc:/switcher.qml")));
+        return engine->rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(engine->rootObjects().constFirst());
+    });
 
     // --preview <file.png>: open the switcher once, save what it draws and
     // exit (diagnostics; works with Explorer running)
@@ -152,7 +150,9 @@ int main(int argc, char **argv)
         const QString file = app.arguments().at(previewArg + 1);
         switcher.next();
         QTimer::singleShot(1500, &app, [&] {
-            window->grabWindow().save(file);
+            if (auto *window = qobject_cast<QQuickWindow *>(engine->rootObjects().constFirst())) {
+                window->grabWindow().save(file);
+            }
             switcher.cancel();
             app.quit();
         });
@@ -160,7 +160,7 @@ int main(int argc, char **argv)
     }
 
     QTimer explorerWatch;
-    explorerWatch.setInterval(1000);
+    explorerWatch.setInterval(2000);
     QObject::connect(&explorerWatch, &QTimer::timeout, [] {
         s_explorerRunning = explorerTaskbarRunning();
     });

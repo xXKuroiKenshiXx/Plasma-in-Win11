@@ -84,13 +84,13 @@ Invoke-Tool cl.exe ($common + @("/MD") + $qt.Defs + $qt.Inc + @("$src\app\main.c
 Write-Host "== trayhost"
 $o = Join-Path $obj "trayhost"; New-Item -ItemType Directory -Force $o | Out-Null
 $qt = Get-QtFlags @("Core", "DBus", "Gui")
-foreach ($h in "windowstrayhost", "snibridge") {
+foreach ($h in "windowstrayhost", "snibridge", "hangwatch") {
     Invoke-Tool "$craft\bin\moc.exe" ($qt.Inc + @("$src\trayhost\$h.h", "-o", "$o\moc_$h.cpp"))
 }
 Clear-Target "$out\trayhost.exe"
 Invoke-Tool cl.exe ($common + @("/MD", "-I$src\trayhost") + $qt.Defs + $qt.Inc + (Get-ChildItem "$src\trayhost\*.cpp").FullName +
-    @("$o\moc_windowstrayhost.cpp", "$o\moc_snibridge.cpp", "/Fo$o/", "/Fe$out\trayhost.exe", "/link", "/SUBSYSTEM:WINDOWS", "/ENTRY:mainCRTStartup", "/LIBPATH:$craft\lib") +
-    $qt.Libs + $winLibs)
+    @("$o\moc_windowstrayhost.cpp", "$o\moc_snibridge.cpp", "$o\moc_hangwatch.cpp", "/Fo$o/", "/Fe$out\trayhost.exe", "/link", "/SUBSYSTEM:WINDOWS", "/ENTRY:mainCRTStartup", "/LIBPATH:$craft\lib") +
+    $qt.Libs + $winLibs + @("dwmapi.lib", "msimg32.lib"))
 
 # ---- Alt+Tab switcher --------------------------------------------------------------------------
 Write-Host "== taskswitcher"

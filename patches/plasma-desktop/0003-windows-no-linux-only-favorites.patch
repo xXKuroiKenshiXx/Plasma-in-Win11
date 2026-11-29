@@ -1,0 +1,48 @@
+diff --git a/applets/kicker/main.xml b/applets/kicker/main.xml
+index ef75337..21cc503 100644
+--- a/applets/kicker/main.xml
++++ b/applets/kicker/main.xml
+@@ -38,7 +38,7 @@
+     </entry>
+     <entry name="favoriteApps" type="StringList">
+       <label>List of general favorites. Supported values are menu id's (usually .desktop file names), special URLs that expand into default applications (e.g. preferred://browser), document URLs and KPeople contact URIs.</label>
+-      <default>preferred://browser,org.kde.kontact.desktop,systemsettings.desktop,org.kde.dolphin.desktop,org.kde.discover</default>
++      <default>preferred://browser,systemsettings.desktop,org.kde.dolphin.desktop</default>
+     </entry>
+     <entry name="favoriteSystemActions" type="StringList">
+       <label>List of system action favorites.</label>
+diff --git a/applets/kickoff/main.xml b/applets/kickoff/main.xml
+index 8f6a44e..a108851 100644
+--- a/applets/kickoff/main.xml
++++ b/applets/kickoff/main.xml
+@@ -19,7 +19,7 @@
+         </entry>
+         <entry name="favorites" type="StringList">
+             <label>List of general favorites. Supported values are menu id's (usually .desktop file names), special URLs that expand into default applications (e.g. preferred://browser), document URLs and KPeople contact URIs.</label>
+-            <default>preferred://browser,org.kde.kontact.desktop,systemsettings.desktop,org.kde.dolphin.desktop,org.kde.discover.desktop</default>
++            <default>preferred://browser,systemsettings.desktop,org.kde.dolphin.desktop</default>
+         </entry>
+         <entry name="systemFavorites" type="StringList">
+             <label>List of system action favorites.</label>
+@@ -35,7 +35,7 @@
+         </entry>
+         <entry name="systemApplications" type="StringList">
+             <label>List of applications at the top of the "Computer" tab.</label>
+-            <default>systemsettings.desktop,org.kde.kinfocenter.desktop,org.kde.discover.desktop</default>
++            <default>systemsettings.desktop</default>
+         </entry>
+         <entry name="paneSwap" type="Bool">
+             <label>Whether to swap the sidebar and content panes</label>
+diff --git a/applets/taskmanager/main.xml b/applets/taskmanager/main.xml
+index 8c3b687..44dc9ff 100644
+--- a/applets/taskmanager/main.xml
++++ b/applets/taskmanager/main.xml
+@@ -104,7 +104,7 @@
+     </entry>
+     <entry name="launchers" type="StringList">
+       <label>The list of launcher tasks on the widget. Usually .desktop file or executable URLs. Special URLs such as preferred://browser that expand to default applications are supported.</label>
+-      <default>applications:systemsettings.desktop,applications:org.kde.discover.desktop,preferred://filemanager,preferred://browser</default>
++      <default>applications:systemsettings.desktop,preferred://filemanager,preferred://browser</default>
+     </entry>
+     <entry name="middleClickAction" type="Enum">
+       <label>What to do on middle-mouse click on a task button.</label>

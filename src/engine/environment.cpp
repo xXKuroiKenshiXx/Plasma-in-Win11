@@ -39,6 +39,11 @@ void SetupEnvironment(const std::wstring &root)
     // follow the KDE color scheme, icon theme, fonts and menus. Without it,
     // applied icon themes and dark/light schemes did not reach Qt widgets.
     SetEnvironmentVariableW(L"QT_QPA_PLATFORMTHEME", L"kde");
+    // Qt Quick controls in KDE apps (System Settings sidebar, toolbars,
+    // Discover-style pages) drawn by qqc2-desktop-style, which follows the
+    // KDE color scheme. Without it Qt's generic style mixed light controls
+    // into Breeze Dark (white text on white). startplasma sets the same.
+    SetEnvironmentVariableW(L"QT_QUICK_CONTROLS_STYLE", L"org.kde.desktop");
     // GUI apps send Qt messages to OutputDebugString otherwise
     SetEnvironmentVariableW(L"QT_FORCE_STDERR_LOGGING", L"1");
 }

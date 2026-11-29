@@ -6,6 +6,8 @@
 #include <QCoreApplication>
 #include <QTimer>
 
+#include "hangwatch.h"
+#include "screenshot.h"
 #include "shellintegration.h"
 #include "windowstrayhost.h"
 
@@ -25,6 +27,9 @@ int main(int argc, char **argv)
     // owns the notification area, takes over once Explorer is gone (however
     // it was closed) and steps back while Explorer runs again.
     WindowsTrayHost host;
+    HangWatch hangWatch; // restarts plasmashell if it stops responding
+    ScreenshotKeys screenshots; // Print Screen while Explorer is off
+    app.installNativeEventFilter(&screenshots);
     bool started = false;
     QTimer watch;
     watch.setInterval(2000);
@@ -36,6 +41,8 @@ int main(int argc, char **argv)
                     classicAltTab(true);
                     dolphinForFolders(true);
                     hideMinimizedWindows(true);
+                    screenshots.setEnabled(true);
+                    closeIdleShellHosts();
                 }
             }
         } else if (otherTrayExists()) {
@@ -44,7 +51,8 @@ int main(int argc, char **argv)
             classicAltTab(false);
             dolphinForFolders(false);
             ownShellWindow(false);
-            // Explorer sets its own minimized-window arrangement
+            hideMinimizedWindows(false); // Explorer manages minimized windows again
+            screenshots.setEnabled(false);
             started = false;
         }
         if (started) {

@@ -180,6 +180,9 @@ void Switcher::collectWindows()
 
 void Switcher::open()
 {
+    if (!m_window && m_factory) {
+        setWindow(m_factory());
+    }
     if (!m_window) {
         return;
     }

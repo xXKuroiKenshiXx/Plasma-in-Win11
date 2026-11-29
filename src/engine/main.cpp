@@ -16,6 +16,7 @@
 //   --status             print the status
 #include "core.h"
 #include "check.h"
+#include "startmenu.h"
 #include "i18n.h"
 #include "installer.h"
 
@@ -394,6 +395,10 @@ int RunCli(int argc, wchar_t **argv)
     auto &log = ConsoleLog;
     if (cmd == L"--session")
         return RunSession();
+    if (cmd == L"--run")
+        return pw::RunStartMenuApp(arg) ? 0 : 1;
+    if (cmd == L"--refresh-apps")
+        return pw::RefreshStartMenuEntries(root, log) > 0 ? 0 : 1;
     if (cmd == L"--open")
         return pw::OpenFolder(root, arg) ? 0 : 1;
     if (cmd == L"--check-runtime")

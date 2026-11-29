@@ -132,9 +132,17 @@ int CopyTree(const std::wstring &src, const std::wstring &dst)
         if (name == L"." || name == L"..")
             continue;
         std::wstring s = src + L"\\" + name, d = dst + L"\\" + name;
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
             copied += CopyTree(s, d);
-        else if (CopyFileW(s.c_str(), d.c_str(), FALSE))
+            continue;
+        }
+        // unchanged files (same size and time) are skipped: the mirror runs
+        // at every session start
+        WIN32_FILE_ATTRIBUTE_DATA existing;
+        if (GetFileAttributesExW(d.c_str(), GetFileExInfoStandard, &existing) && existing.nFileSizeLow == fd.nFileSizeLow
+            && existing.nFileSizeHigh == fd.nFileSizeHigh && CompareFileTime(&existing.ftLastWriteTime, &fd.ftLastWriteTime) == 0)
+            continue;
+        if (CopyFileW(s.c_str(), d.c_str(), FALSE))
             ++copied;
     } while (FindNextFileW(h, &fd));
     FindClose(h);

@@ -19,5 +19,9 @@ void ownShellWindow(bool own);
 // Hide minimized windows' title bars (the Plasma task manager lists them).
 void hideMinimizedWindows(bool hide);
 
+// End the Windows shell UI hosts that only serve Explorer's taskbar
+// (Search box UI); Windows starts them again with Explorer.
+void closeIdleShellHosts();
+
 // A Shell_TrayWnd owned by another process: Explorer's notification area.
 bool otherTrayExists();

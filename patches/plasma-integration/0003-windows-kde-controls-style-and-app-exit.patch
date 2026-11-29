@@ -1,0 +1,59 @@
+diff --git a/qt6/src/platformtheme/kdeplatformtheme.cpp b/qt6/src/platformtheme/kdeplatformtheme.cpp
+index eedcd20..e6a4253 100644
+--- a/qt6/src/platformtheme/kdeplatformtheme.cpp
++++ b/qt6/src/platformtheme/kdeplatformtheme.cpp
+@@ -31,6 +31,11 @@
+ #include <QString>
+ #include <QStyle>
+ #include <QVariant>
++#include <QTimer>
++#include <QWindow>
++#ifdef Q_OS_WIN
++#include <windows.h>
++#endif
+ #include <QWindow>
+ #include <QtQuickControls2/QQuickStyle>
+ 
+@@ -79,6 +84,28 @@ KdePlatformTheme::KdePlatformTheme()
+     QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar, false);
+     setQtQuickControlsTheme();
+ 
++#ifdef Q_OS_WIN
++    // KDE apps on Windows stay alive without windows after their last one
++    // closes (KIO and D-Bus helper threads keep them running), piling up
++    // invisible processes and making the next start wait on them over
++    // D-Bus. Apps that quit on their last window are ended a few seconds
++    // later unless a window came back; shells and daemons (plasmashell,
++    // krunner, kded) turn quitOnLastWindowClosed off and are not touched.
++    QObject::connect(qGuiApp, &QGuiApplication::lastWindowClosed, qGuiApp, [] {
++        if (!QGuiApplication::quitOnLastWindowClosed()) {
++            return;
++        }
++        QTimer::singleShot(4000, qGuiApp, [] {
++            for (QWindow *window : QGuiApplication::topLevelWindows()) {
++                if (window->isVisible()) {
++                    return;
++                }
++            }
++            TerminateProcess(GetCurrentProcess(), 0);
++        });
++    });
++#endif
++
+     static KIOUiFactory factory;
+     KIO::setDefaultJobUiDelegateFactory(&factory);
+ 
+@@ -377,7 +404,12 @@ void KdePlatformTheme::setQtQuickControlsTheme()
+     // if the user has explicitly set something else, don't meddle
+     if (!QQuickStyle::name().isEmpty()) {
+         // Ignore the default Fusion style if it was not explicitly set
+-        if (QQuickStyle::name() != QLatin1String("Fusion") || qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_STYLE")) {
++        // the platform defaults count as "nothing chosen": Fusion on Linux,
++        // FluentWinUI3 / Windows on Windows (otherwise KDE apps kept Qt's
++        // Windows controls, light on a Breeze Dark window)
++        const QString style = QQuickStyle::name();
++        const bool platformDefault = style == QLatin1String("Fusion") || style == QLatin1String("FluentWinUI3") || style == QLatin1String("Windows");
++        if (!platformDefault || qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_STYLE")) {
+             return;
+         }
+     }
