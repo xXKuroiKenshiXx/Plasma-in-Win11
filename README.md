@@ -94,25 +94,34 @@ themes. Parts of a dot that depend on KWin, the Linux window manager, do
 not apply on Windows: window decorations (Aurorae), KWin effects such as
 blur or rounded corners, and KWin scripts. Windows draws the window frames.
 
-### What cannot work on Windows
+### Linux widgets on Windows
 
-Plasma widgets and themes are QML; most run as they are. Some depend on
-Linux system services that Windows does not have.
+Plasma widgets and themes are QML; most run as they are. Some import QML
+modules that, on Linux, talk to system services Windows does not have.
+Plasma for Windows ships those modules with the same names and APIs,
+implemented on the Windows counterpart (`src/qml-compat`), so such widgets
+(for example the KdeControlStation and Plasma Control Hub "control
+centers") load and work unchanged:
 
-For the two most common ones, NetworkManager and BlueZ, Plasma for Windows
-ships inert stand-in modules (`src/qml-compat`): "control center" widgets
-such as KdeControlStation load instead of failing, but their network and
-Bluetooth tiles show nothing to manage. Use Windows Settings for Wi-Fi and
-Bluetooth. Other widgets fail to load with `module "..." is not
-installed` and need adapting:
+| Linux module | Linux service | On Windows |
+|---|---|---|
+| `org.kde.plasma.networkmanagement` | NetworkManager | Wi-Fi list, connect (saved networks or a new password), disconnect, Wi-Fi on/off, airplane mode, wired and internet state |
+| `org.kde.bluezqt`, `org.kde.plasma.private.bluetooth` | BlueZ | Bluetooth on/off, paired devices and their connection state; pairing and connecting open Windows Settings |
+| `org.kde.plasma.private.volume` | PulseAudio / PipeWire | output and input devices, default device, volume, mute, per-application volume |
+| `org.kde.plasma.private.brightnesscontrolplugin` | PowerDevil | monitor brightness (DDC/CI), laptop panel brightness |
+| `org.kde.plasma.private.batterymonitor` | UPower, power-profiles-daemon | battery, Windows power mode, keep the PC awake |
+| `org.kde.kdeconnect` | KDE Connect | opens Phone Link |
+
+Not available: Bluetooth media controls, Night light control (no public
+Windows API; it opens its Settings page), keyboard backlight, mobile
+broadband, VPN and hotspot management. Other Linux-only modules still fail
+with `module "..." is not installed`:
 
 | Needs | Examples | Why |
 |---|---|---|
-| NetworkManager (`org.kde.plasma.networkmanagement`) | network applets, "control center" widgets | Linux network service; loads with an inert stand-in |
-| BlueZ (`org.kde.bluezqt`) | Bluetooth applets | Linux Bluetooth stack; loads with an inert stand-in |
 | global menu (`org.kde.plasma.appmenu`) | layouts with a top bar menu | needs apps that export their menus over D-Bus, which Windows apps do not |
 | KWin | window decorations, effects, scripts, tiling | Windows draws and manages the windows |
-| PulseAudio/PipeWire, UPower, KScreen | volume, battery and display applets of Linux | Linux services; Windows' own tray icons cover volume, battery and network |
+| KScreen | display layout applets | Windows Settings manages displays |
 
 Every widget runs inside `plasmashell`, as on Linux: a widget that hangs
 freezes the desktop. Plasma for Windows restarts `plasmashell` by itself
@@ -191,7 +200,7 @@ powershell -File scripts\package.ps1 -CraftRoot <CraftRoot>        # runtime zip
 | `src/engine/` | `plasma-windows.exe`, the engine: sign-in shell entry, recovery guard, folder verb, command line, fallback panel. One module per job: `session`, `explorer`, `shell`, `startmenu`, `trayhost`, `environment`, `location`, `integration`, `installer`, `check`, `components` (start/restart/stop each part of the session, Windows Security allow list), `i18n` |
 | `src/trayhost/` | `trayhost.exe`: Windows tray icons as StatusNotifierItems, balloons as notifications (`windowstrayhost`, `snibridge`), Explorer stand-in settings (`shellintegration`), hang watch (`hangwatch`), screenshots (`screenshot`) |
 | `src/taskswitcher/` | `pw-taskswitcher.exe`: Plasma-style Alt+Tab with DWM thumbnails |
-| `src/qml-compat/` | inert stand-ins for Linux-only QML modules (NetworkManager, BlueZ) so third-party widgets load |
+| `src/qml-compat/` | Linux-only QML modules (NetworkManager, BlueZ, PulseAudio, PowerDevil...) implemented on Windows APIs; `native/` is the C++ plugin ([README](src/qml-compat/README.md)) |
 | `src/windows/` | Windows version and build detection |
 | `patches/` | patches to KDE and Qt sources, per component ([patches/PATCHES.md](patches/PATCHES.md)) |
 | `craft/` | Craft overlay recipes (pinned versions plus patches) and settings |
